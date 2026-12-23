@@ -42,3 +42,7 @@ Try **[Capture Tools](screenshots/guided-tour.png)** to walk through area, windo
 [Where copies remain](PRIVACY.md#where-copies-can-remain) · [All settings](SETTINGS.md) · [Shortcuts](SHORTCUTS.md) · [Troubleshooting](TROUBLESHOOTING.md) · [Build and test](DEVELOPMENT.md) · [Architecture](ARCHITECTURE.md) · [PII detection](PII_DETECTION.md) · [Acceptance criteria](SPECS.md)
 
 [Product proposals](PROPOSALS.md) describe future experiments. This guide covers the features available in the current source tree.
+
+## Reusing this guide
+
+The guide text is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [attribution and separate terms for code and images](../LICENSING.md).

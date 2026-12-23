@@ -32,3 +32,9 @@ Install Xcode or the Command Line Tools with Swift 6, then run these commands fr
 Press **⌃⌥4** and drag to select an area. If Recorte opens the [permissions guide](docs/SETUP.md#permissions-and-optional-tools), follow the prompts and try again. Double-click the preview to edit, then press **⌘C** to copy the result.
 
 [Developer commands](docs/DEVELOPMENT.md#developer-commands) · [Architecture](docs/ARCHITECTURE.md) · [RecortePII Swift library](docs/PRIVACY.md#swift-library)
+
+## Licensing
+
+Recorte and the RecortePII library use the [Mozilla Public License 2.0](LICENSE). You may use, modify and sell the software. When distributing binaries, tell recipients how to obtain the corresponding MPL-covered source, including your changes to covered files.
+
+See [licensing and attribution](LICENSING.md) for documentation, examples, the app icon and the Recorte name.
