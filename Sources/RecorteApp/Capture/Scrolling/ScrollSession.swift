@@ -9,8 +9,10 @@ import SwiftUI
   @Published var reviewOnFinish = false
   @Published private(set) var needsAccessibility = false
   private(set) var reviewRequested = false
-  var showScrollingGuide: (() -> Void)?
-  var onMissingAccessibility: (() -> Void)?
+  var showScrollingGuide: (@escaping () -> Void) -> Void = { done in done() }
+  enum AccessPause { case guide, waitingForUser }
+  @Published private(set) var accessPause: AccessPause?
+  private var originalTarget: ScrollTarget?
   var makePicker = { AreaPicker() }
   var picker: AreaPicker?
   var panel: NSPanel?
@@ -62,7 +64,7 @@ import SwiftUI
   @Published var speed = 1
   var generation = 0
   var canChangeDirection: Bool {
-    count <= 1 && !automatic && !finishing && !partial && !paused && !closed
+    accessPause == nil && count <= 1 && !automatic && !finishing && !partial && !paused && !closed
   }
   func toggleDirection() {
     guard canChangeDirection else { return }
@@ -215,7 +217,7 @@ import SwiftUI
     tick()
   }
   func tick() {
-    guard !closed, !working, !paused, reviewWindow == nil else { return }
+    guard accessPause == nil, !closed, !working, !paused, reviewWindow == nil else { return }
     guard screenStillAllowed() else { close(); return }
     if !finishing && Date().timeIntervalSince(started) > 180 {
       paused = true
@@ -324,7 +326,7 @@ import SwiftUI
   }
 
   private func beginFinish(review: Bool, sampledEnd: Bool) {
-    guard !closed, !finishing, count > 0, reviewWindow == nil else { return }
+    guard accessPause == nil, !closed, !finishing, count > 0, reviewWindow == nil else { return }
     guard screenStillAllowed() else { close(); return }
     automatic = false
     finishing = true
@@ -466,7 +468,6 @@ import SwiftUI
     border = nil
     panel = nil
     onClose?()
-    if needsAccessibility { onMissingAccessibility?() }
   }
 }
 
@@ -527,8 +528,9 @@ extension ScrollSession {
   }
 
   var statusText: String {
+    if accessPause != nil { return L("Return to your page. Choose Auto or Resume to scroll manually.") }
     if needsAccessibility && message == manualInstruction {
-      return L("Scroll manually. After capture, open Accessibility in the Recorte menu.")
+      return L("Auto needs Accessibility. Scroll manually.")
     }
     return message
   }
@@ -545,7 +547,7 @@ extension ScrollSession {
     guard !closed, rect.contains(point), ensureScreenAccess() else { close(); return false }
     guard authorizeAuto() else {
       close()
-      showScrollingGuide?()
+      showScrollingGuide {}
       return false
     }
     // A window without a routable event target still supports manual capture.
@@ -555,11 +557,52 @@ extension ScrollSession {
     return true
   }
 
+  private func requestAutoAccess() {
+    stayManual()
+    generation += 1  // Ignore a pending sample even if it arrives after the hub closes.
+    panel?.orderOut(nil)
+    border?.orderOut(nil)
+    if accessPause == nil { originalTarget = targetAt(wheelPoint) }
+    accessPause = .guide
+    showScrollingGuide { [weak self] in
+      guard let self, !self.closed, self.accessPause == .guide else { return }
+      guard self.screenStillAllowed() else { self.close(); return }
+      if self.originalTarget == nil {
+        self.accessPause = nil
+        self.paused = true
+        self.partial = true
+        self.message = L("Last frame missing. Use captured part?")
+      } else {
+        self.accessPause = .waitingForUser
+      }
+      self.border?.orderFrontRegardless()
+      self.panel?.orderFrontRegardless()
+    }
+  }
+
+  @discardableResult
+  func resumeAfterGuide() -> Bool {
+    guard !closed, accessPause == .waitingForUser else { return false }
+    guard screenStillAllowed() else { close(); return false }
+    guard let originalTarget, targetAt(wheelPoint) == originalTarget else { return false }
+    self.originalTarget = nil
+    accessPause = nil
+    needsAccessibility = !authorizeAuto()
+    started = Date()
+    message = manualInstruction
+    return true
+  }
+
   func toggleAuto() {
     if automatic { stopAuto(manualInstruction); return }
-    guard count > 0, !paused, !closed, !finishing, reviewWindow == nil else { return }
+    guard accessPause != .guide, count > 0, !paused, !closed, !finishing, reviewWindow == nil else { return }
     guard screenStillAllowed() else { close(); return }
-    guard authorizeAuto() else { stayManual(); return }
+    guard authorizeAuto() else { requestAutoAccess(); return }
+    if accessPause != nil {
+      guard let originalTarget, resumeAfterGuide() else { return }
+      startAuto(originalTarget)
+      return
+    }
     needsAccessibility = false
     clickedPoint = nil
     guard let window = targetAt(wheelPoint) else { stopAuto(L("No movement. Scroll manually.")); return }

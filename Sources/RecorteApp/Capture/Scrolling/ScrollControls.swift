@@ -50,7 +50,11 @@ struct ScrollControls: View {
 
   private var actions: some View {
     HStack(spacing: FloatingControls.gap) {
-      if session.retaking != nil {
+      if session.accessPause != nil {
+        action(L("Auto")) { session.toggleAuto() }
+        action(L("Resume"), primary: true) { session.resumeAfterGuide() }
+        FloatingIconButton(symbol: "xmark", title: L("Cancel")) { session.close() }
+      } else if session.retaking != nil {
         action(L("Back")) { session.endRetake() }.disabled(session.replacing)
         action(L("Recapture"), primary: true) { session.replaceJoin() }
           .disabled(session.replacing)

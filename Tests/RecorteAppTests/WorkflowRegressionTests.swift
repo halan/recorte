@@ -219,16 +219,81 @@ private func sampleImage(white: CGFloat, density: Int = 1) throws -> NSImage {
   session.count = 3
   session.authorizeAuto = { false }
   var hints = 0
-  session.onMissingAccessibility = { hints += 1 }
+  var dismiss: (() -> Void)?
+  session.showScrollingGuide = { done in
+    hints += 1; dismiss = done
+  }
+  let target = ScrollTarget(pid: 42, window: 12)
+  session.targetAt = { _ in target }
+  session.request = { _ in Issue.record("Sampled the permission guide or Settings") }
   var events = 0
   session.postWheel = { _, _, _, _ in
     events += 1; return true
   }
   session.toggleAuto()
-  #expect(hints == 0 && events == 0 && session.needsAccessibility)
-  #expect(session.statusText == L("Scroll manually. After capture, open Accessibility in the Recorte menu."))
+  session.toggleAuto()
+  session.tick()
+  #expect(hints == 1 && events == 0 && session.needsAccessibility)
+  #expect(session.accessPause == .guide)
+  dismiss?()
+  session.tick()
+  session.finish()
+  #expect(session.accessPause == .waitingForUser && !session.finishing)
+  session.targetAt = { _ in ScrollTarget(pid: 2, window: 3) }
+  #expect(!session.resumeAfterGuide())
+  session.targetAt = { _ in target }
+  #expect(session.resumeAfterGuide())
+  #expect(session.statusText == L("Auto needs Accessibility. Scroll manually."))
   #expect(!session.closed && !session.automatic && session.count == 3)
   session.close()
   session.close()
   #expect(hints == 1)
+}
+
+@Test @MainActor func autoGuideDropsPendingFrameAndRechecksScreenAccess() async throws {
+  let session = ScrollSession()
+  session.count = 3
+  var allowed = true
+  session.screenStillAllowed = { allowed }
+  session.authorizeAuto = { false }
+  var dismiss: (() -> Void)?
+  session.showScrollingGuide = { dismiss = $0 }
+  var pending: ((CGImage?) -> Void)?
+  session.request = { pending = $0 }
+  session.tick()
+  session.toggleAuto()
+  let deliver = try #require(pending)
+  deliver(nil)
+  for _ in 0..<100 where session.working { try await Task.sleep(for: .milliseconds(5)) }
+  #expect(!session.working && !session.paused && session.count == 3)
+  allowed = false
+  let complete = try #require(dismiss)
+  complete()
+  #expect(session.closed && !session.automatic)
+}
+
+@Test(arguments: [true, false])
+@MainActor func autoAfterGuideNeverAdoptsSettings(known: Bool) {
+  let session = ScrollSession()
+  defer { session.close() }
+  session.count = 3
+  session.authorizeAuto = { false }
+  let page = ScrollTarget(pid: 100, window: 33)
+  let settings = ScrollTarget(pid: 200, window: 44)
+  session.targetAt = { _ in known ? page : nil }
+  session.toggleAuto()
+  session.authorizeAuto = { true }
+  var reads = 0
+  session.targetAt = { _ in
+    reads += 1
+    return known && reads == 1 ? page : settings
+  }
+  session.postWheel = { _, _, _, _ in
+    Issue.record("Scrolled Settings"); return true
+  }
+  session.request = { _ in Issue.record("Sampled Settings") }
+  session.toggleAuto()
+  session.tick()
+  #expect(!session.automatic && session.paused && session.count == 3)
+  #expect(session.partial == !known)
 }

@@ -44,10 +44,11 @@ On narrow displays the actions sit below the preview and status. The blue button
 ![Vertical scrolling bar with Review on finish checked and Review as the main action](screenshots/scroll-controls.png)
 
 - **Manual.** Scroll down slowly. Watch the pixel count. Repeated frames add no rows. If the count stops changing, check the alignment message before continuing.
-- **Auto.** Auto starts at **Slow** to keep more overlap on pages that amplify scrolling. Choose **Normal** or **Fast** from the direction menu for longer pages. Center the selection over the intended scrolling panel and click **Auto**. The pointer can stay on the controls. Recorte checks which window receives input at the locked point before each scroll step. It compares frames before advancing. Keep the floating controls and other windows clear of that point. After confirmed movement, repeated stationary samples finish the capture automatically. **Stop** returns to manual scrolling. Without Accessibility, Auto keeps your current frames and leaves manual scrolling active. Finish or cancel, then use **Accessibility** in the Recorte menu to [open the permission guide](SETUP.md#if-recorte-is-missing-from-the-list). A change of target window pauses capture. An actual permission request cancels the session, including an open review. Granting access never resumes it.
+- **Auto.** Auto starts at **Slow**. Choose **Normal** or **Fast** from the direction menu for longer pages. Center the selection over the intended panel and click **Auto**. Recorte checks the receiving window before each step. A window change pauses capture. **Stop** returns to manual scrolling.
+- **Accessibility.** If access is missing, **Auto** pauses capture and opens the [permission guide](SETUP.md#if-recorte-is-missing-from-the-list). Choose **Allow** beside Accessibility. Return to the original window and click **Auto** again, or **Resume** to scroll by hand. Closing the guide preserves your frames. Restarting the app ends the session.
 - **Horizontal.** Change direction before adding a second frame, with Auto off. Changing direction resets the initial sample. Scroll right, keeping some overlap, and choose **Finish**. Both directions wait for the last sample. If it fails, the direction stays locked. Choose **Use part** to accept the last aligned pixels or cancel to discard the capture. The start, end and join review below applies to vertical captures.
 
-![Auto unavailable with instructions to continue manually and configure access after capture](screenshots/scroll-manual.png)
+![Paused scrolling capture with Auto and Resume available after closing the permissions guide](screenshots/scroll-manual.png)
 
 ## Adjust joins in the editor
 

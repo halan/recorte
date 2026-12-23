@@ -141,7 +141,7 @@ final class PermissionGuide {
     self.completion = completion
     let delay = automaticDelay()
     let state = PermissionReport(panes, granted: Set(panes.filter(allowed)), automatic: delay != nil)
-    state.restoresSelection = completion != nil
+    state.restoresSelection = completion != nil && !panes.contains(.accessibility)
     report = state
     let window = GuidePanel(
       contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],

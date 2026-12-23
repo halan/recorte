@@ -802,7 +802,7 @@
 "Review on finish" = "Revisar al finalizar";
 "Review requires vertical scrolling" = "Revisión solo en vertical";
 "Review" = "Revisar";
-"Scroll manually. After capture, open Accessibility in the Recorte menu." = "Desplázate manualmente. Al terminar, abre Accesibilidad en el menú de Recorte.";
+"Return to your page. Choose Auto or Resume to scroll manually." = "Vuelve a la página. Elige Auto o Reanudar para desplazarte manualmente.";
 "Review Area Before Copying" = "Revisar área antes de copiar";
 "No history or automatic copies" = "Sin historial ni copias automáticas";
 "Check the final PNG before copying." = "Revisa el PNG final antes de copiarlo.";

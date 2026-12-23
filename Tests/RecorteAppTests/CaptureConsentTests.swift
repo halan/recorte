@@ -362,7 +362,9 @@ import Testing
     let session = ScrollSession()
     session.rect = CGRect(x: 0, y: 0, width: 240, height: 180)
     session.authorizeAuto = { trusted }
-    session.showScrollingGuide = { prompts += 1 }
+    session.showScrollingGuide = { done in
+      prompts += 1; done()
+    }
     session.targetAt = { _ in ScrollTarget(pid: 123, window: 456) }
     session.postWheel = { _, _, _, _ in
       events += 1
@@ -382,6 +384,7 @@ import Testing
   let manual = makeSession()
   manual.count = 1
   manual.toggleAuto()
+  #expect(prompts == 2, "Auto must open the permissions hub immediately")
   #expect(manual.needsAccessibility && !manual.automatic && events == 0)
   trusted = true
   manual.toggleAuto()
@@ -389,5 +392,23 @@ import Testing
   manual.close()
   trusted = false
   #expect(!makeSession().armSuggestedScroll(at: point))
-  #expect(prompts == 2 && events == 1)
+  #expect(prompts == 3 && events == 1)
+}
+
+@Test @MainActor func accessibilityPreferencesRecheckBeforeRouting() {
+  let permission = ScreenCapturePermission(preflight: { true })
+  var allowed = false
+  var hubs = 0
+  var urls: [URL] = []
+  permission.accessibilityAllowed = { allowed }
+  permission.guide = { panes in
+    #expect(panes == [.screen, .accessibility])
+    hubs += 1
+  }
+  for state in [false, true, false] {
+    allowed = state
+    permission.openAccessibilityPreferences { urls.append($0) }
+  }
+  #expect(hubs == 2)
+  #expect(urls == [PermissionPane.accessibility.url])
 }

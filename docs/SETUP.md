@@ -55,7 +55,7 @@ For **Capture Area**, System Settings opens automatically after a short pause. Y
 | --- | --- |
 | ![Screen Recording summary announcing that System Settings will open automatically](screenshots/permission-screen-request.png) | ![A dashed placeholder in the summary while the Screen Recording row is in Settings](screenshots/permission-screen-pending.png) |
 
-For requests with more than one row, choose **Allow** next to the permission you want to grant. Recorte waits for your choice. After you enable Accessibility, the guide checks the new setting. Start Scrolling Capture again and click the panel you want to scroll.
+For automatic scrolling, open **Recorte Settings → Capture → Capture → Accessibility** and choose **Allow**. In the permission summary, choose **Allow** beside the missing permission. After granting access, return to the page. If you opened the guide from **Auto**, click **Auto** again. If you started from a suggested viewport, start Scrolling Capture again.
 
 ![Recorte permissions for automatic scrolling with Screen Recording allowed and Accessibility waiting for Allow](screenshots/permission-report.png)
 
@@ -65,7 +65,7 @@ For recordings, allow the camera and microphone inputs you selected. macOS can s
 
 ### If Recorte is missing from the list
 
-1. Start a capture or choose **Enable screen recording for Recorte** from the warning triangle in the menu bar. If Auto is unavailable, finish or cancel the manual capture, then choose **Accessibility** in the Recorte menu.
+1. Start a capture or choose **Enable screen recording for Recorte** from the warning triangle in the menu bar. For automatic scrolling, use **Auto** in the capture bar or **Accessibility** in [Capture settings](SETTINGS.md#capture-and-files).
 2. Wait for the guide to appear. For **Accessibility**, choose **Allow**. The blue arrow hops above the draggable app icon. With Reduce Motion enabled the card and arrow appear in place. For Screen Recording, use the **first** list, above **System Audio Recording Only**. If Accessibility is available, the guide follows the bottom of the first list. Otherwise, Recorte estimates its position from the window height. You can move the guide by its background if your list is shorter or longer.
 3. Drag the Recorte icon or name from the [floating guide](screenshots/permission-screen.png) into the list. The item represents the running app. If Recorte is already listed, turn it on. Confirm any prompts from macOS.
 4. If the list rejects a drop or you prefer the keyboard, choose **Copy app path**. Click **+** below the list, press **⇧⌘G**, paste the path and confirm **Recorte.app**. Move the card by its background if a control is covered.
@@ -90,7 +90,7 @@ During recovery, if Accessibility is already allowed, Recorte checks the first l
 | --- | --- | --- |
 | Edit an existing image | An image file or clipboard image | Under **Screenshot Editor**, choose **Open…** or **Open from Clipboard**. |
 | Capture another app, measure, scroll or record | Screen recording access for the running copy of Recorte | Open **System Settings → Privacy & Security**, find the screen recording controls, allow Recorte and reopen it. Try a small selection. |
-| Scroll automatically | Accessibility access to post scroll events | Click a suggested viewport to open the permission guide if needed. During a manual session, finish first and open **Accessibility** from the Recorte menu. Actual permission requests end a pending capture. |
+| Scroll automatically | Accessibility access to post scroll events | Use **Settings → Capture → Accessibility** or click **Auto**. The toolbar pauses sampling during setup. Return to the original page before choosing **Auto** or **Resume**. |
 | Add a camera overlay | Camera access | Enable the camera for a region or display, or record from Video Editor. [Camera overlay](VIDEO.md#camera-overlay) |
 | Narrate a recording | Microphone access when you enable microphone input | Turn on the microphone, approve access and choose a recording card. Leave it off for a silent demonstration. |
 | Record computer audio or isolate a moving window | macOS 15 or later | Check the input controls in [Record Screen](VIDEO.md). |

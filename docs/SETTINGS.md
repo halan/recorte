@@ -39,7 +39,9 @@ Under **Disable in apps**, use **Add app…** to release global bindings while t
 
 ## Capture and files
 
-![Capture settings with snapping enabled for area and scrolling captures](screenshots/settings-capture.png)
+![Capture settings with Screen Recording allowed and an Allow button for Accessibility](screenshots/settings-capture.png)
+
+Under **Capture → Capture**, choose **Allow** next to **Accessibility** to set up automatic scrolling. In the [permission guide](SETUP.md#if-recorte-is-missing-from-the-list), choose **Allow** next to Accessibility and drag Recorte into the list. Once enabled, **Open Settings** takes you directly to the macOS Accessibility list.
 
 | Selection | File output |
 | :---: | :---: |

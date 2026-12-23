@@ -132,8 +132,10 @@ extension AppController {
     session.ensureScreenAccess = { [weak self] in self?.ensureScreenAccess() == true }
     session.screenStillAllowed = { CGPreflightScreenCaptureAccess() }
     session.confirmAccess = { [weak self] in self?.screenPermission.allowsDelivery() == true }
-    session.showScrollingGuide = { [weak self] in self?.guidePermission([.screen, .accessibility]) }
-    session.onMissingAccessibility = { [weak self] in self?.addAccessibilityHint() }
+    session.showScrollingGuide = { [weak self] done in
+      self?.addAccessibilityHint()
+      PermissionGuide.shared.show([.screen, .accessibility]) { _ in done() }
+    }
     session.makePicker = { [weak self] in self?.makeAreaPicker() ?? AreaPicker() }
     scroll = session
     session.start(selection: selection, display: display)
