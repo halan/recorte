@@ -62,6 +62,7 @@ package struct ScrollDocument {
   package private(set) var height = 0
   package var width: Int { strips.first?.pixels.width ?? 0 }
   package var count: Int { strips.count }
+  package private(set) var lastJoin: FrameAlignment?
   package var joins: [Join] {
     var y = strips.first?.height ?? 0
     return strips.dropFirst().map { strip in
@@ -126,6 +127,7 @@ package struct ScrollDocument {
       else { return .failed }
       strips[strips.count - 1] = shorter
     }
+    lastJoin = match
     header = top
     footer = bottom
     shadow = depth

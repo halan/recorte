@@ -15,6 +15,7 @@ import Testing
 
 @MainActor private func checkReadingPane(scale: Int, multiplier: Int, menu: Bool) async throws {
   let width = 582, height = 596, body = 512, end = 742
+  var animating = false
   func frame(_ position: Int, reference: Bool = false) throws -> CGImage {
     let height = reference ? height + end : height
     let footer = reference ? body + end : body
@@ -57,6 +58,11 @@ import Testing
     for x in [68, 182, 321] { fill(x, footer + 21, 87, 22, 0.4) }
     fill(5, height - 10, width - 48, 9, 0.79)
     fill(width - 10, position * (height - 265) / end, 9, 265, 0.79)
+    // A hover highlight and a footer notification redraw after the last scroll.
+    if animating && !reference {
+      fill(318, 42, 145, 53, 0.32)
+      fill(18, footer + 8, 480, 56, 0.55)
+    }
     return try #require(context.makeImage())
   }
   let session = ScrollSession()
@@ -74,13 +80,19 @@ import Testing
     if delta < 0 { offset = min(end, offset - Int(delta) * multiplier) }
     return true
   }
-  session.request = { done in done(try? frame(offset)) }
+  var bottomReads = 0
+  session.request = { done in
+    if offset == end { bottomReads += 1 }
+    animating = menu && bottomReads > 1
+    done(try? frame(offset))
+  }
   try #require(session.armSuggestedScroll(at: CGPoint(x: 200, y: 180)))
   for _ in 0..<40 where session.automatic {
     session.tick()
     for _ in 0..<250 where session.working { try await Task.sleep(for: .milliseconds(4)) }
   }
   #expect(offset == end)
+  #expect(bottomReads >= 10)
   #expect(session.closed && png != nil)
   #expect(session.height == (end + height) * scale)
   let data = try #require(png)

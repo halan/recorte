@@ -231,15 +231,16 @@ import SwiftUI
     let horizontal = sideways
     let version = generation
     let prior = document
+    let lastJoin = automatic ? prior.lastJoin : nil
     let finalSample = finishing
     let handler: @Sendable (CGImage?) -> Void = { [weak self] raw in
       DispatchQueue.global(qos: .userInitiated).async { [weak self] in
         let image = horizontal ? raw.flatMap { quarterTurn($0, clockwise: true) } : raw
         let alignment = previous.flatMap { a in
           image.flatMap { b in
-            alignFrames(a, b)
+            alignFrames(a, b, lastJoin: lastJoin)
               ?? AutomaticScroll.contentAlignment(
-                a, b, scrollbarWidth: scrollbarWidth, sideways: horizontal)
+                a, b, scrollbarWidth: scrollbarWidth, sideways: horizontal, lastJoin: lastJoin)
           }
         }
         var next = prior
