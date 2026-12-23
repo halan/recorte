@@ -191,6 +191,7 @@ struct ExportFolder: View {
 private struct ScreenAccessSettings: View {
   @ObservedObject var permission: ScreenCapturePermission
   @State private var copied = false
+  @State private var trusted = false
 
   var body: some View {
     Section {
@@ -221,11 +222,32 @@ private struct ScreenAccessSettings: View {
           }
         }.controlSize(.small)
       }
+      HStack {
+        VStack(alignment: .leading, spacing: 3) {
+          Label(L("Accessibility"), systemImage: "accessibility")
+          Text(PermissionPane.accessibility.reason).font(.caption).foregroundStyle(.secondary)
+        }
+        Spacer()
+        if trusted {
+          Label(L("Allowed"), systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+        }
+        Button(trusted ? L("Open Settings") : L("Allow")) {
+          permission.openAccessibilityPreferences()
+        }.accessibilityHint(Text(PermissionPane.accessibility.reason))
+      }
     }
-    .onAppear { permission.refresh() }
+    .onAppear { refresh() }
     .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-      permission.refresh()
+      refresh()
     }
+    .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+      trusted = permission.accessibilityAllowed()
+    }
+  }
+
+  private func refresh() {
+    permission.refresh()
+    trusted = permission.accessibilityAllowed()
   }
 }
 

@@ -802,7 +802,7 @@
 "Review on finish" = "終了時に確認";
 "Review requires vertical scrolling" = "縦スクロールのみ確認可能";
 "Review" = "確認";
-"Scroll manually. After capture, open Accessibility in the Recorte menu." = "手動でスクロールしてください。撮影後にRecorteメニューから「アクセシビリティ」を開けます。";
+"Return to your page. Choose Auto or Resume to scroll manually." = "ページに戻り、自動を選ぶか、再開を選んで手動でスクロールしてください。";
 "Review Area Before Copying" = "コピー前に範囲を確認";
 "No history or automatic copies" = "履歴保存・自動コピーなし";
 "Check the final PNG before copying." = "コピー前に最終版のPNGを確認してください。";

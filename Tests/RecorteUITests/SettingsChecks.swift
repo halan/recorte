@@ -43,12 +43,22 @@
     defaults.set(0, forKey: "captureSettingsPage")
     defaults.set(false, forKey: "shortcutExceptionsPage")
     let denied = ScreenCapturePermission(preflight: { false })
+    denied.accessibilityAllowed = { false }
     denied.refresh()
     checkUI(denied.status == .notRequested)
     document(.capture, "settings-request", permission: denied)
     checkUI(!denied.ensureAccess() && denied.status == .blocked)
     document(.capture, "settings-access", permission: denied)
+    let originalProbe = controller.screenPermission.accessibilityAllowed
+    defer { controller.screenPermission.accessibilityAllowed = originalProbe }
+    controller.screenPermission.accessibilityAllowed = { false }
     controller.screenPermission.refresh()
+    if FileManager.default.fileExists(atPath: dir.appendingPathComponent("access-only").path) {
+      document(.capture)
+      controller.screenPermission.accessibilityAllowed = { true }
+      document(.capture, "settings-trusted")
+      return
+    }
     for page in SettingsPage.allCases { document(page) }
     defaults.set(false, forKey: RegionView.letterBoundsKey)
     defaults.set(true, forKey: "rulerDarkPreview")

@@ -802,7 +802,7 @@
 "Review on finish" = "Vérifier à la fin";
 "Review requires vertical scrolling" = "Vérification en mode vertical uniquement";
 "Review" = "Vérifier";
-"Scroll manually. After capture, open Accessibility in the Recorte menu." = "Faites défiler manuellement. Après la capture, ouvrez Accessibilité dans le menu Recorte.";
+"Return to your page. Choose Auto or Resume to scroll manually." = "Revenez à la page. Choisissez Auto ou Reprendre pour défiler manuellement.";
 "Review Area Before Copying" = "Vérifier la zone avant de copier";
 "No history or automatic copies" = "Sans historique ni copie automatique";
 "Check the final PNG before copying." = "Vérifiez le PNG final avant de le copier.";

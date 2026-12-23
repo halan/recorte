@@ -802,7 +802,7 @@
 "Review on finish" = "结束时检查";
 "Review requires vertical scrolling" = "仅支持检查纵向滚动截图";
 "Review" = "检查";
-"Scroll manually. After capture, open Accessibility in the Recorte menu." = "请手动滚动。截图后，在 Recorte 菜单中打开“辅助功能”。";
+"Return to your page. Choose Auto or Resume to scroll manually." = "返回页面。选择自动，或选择继续以手动滚动。";
 "Review Area Before Copying" = "复制前检查区域";
 "No history or automatic copies" = "不保存历史记录或自动复制";
 "Check the final PNG before copying." = "复制前请检查最终 PNG。";

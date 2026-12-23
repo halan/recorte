@@ -38,7 +38,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleVersion</key>
-	<string>72</string>
+	<string>73</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Share an exported PNG for five minutes on your local network when you request a link.</string>
 	<key>NSCameraUsageDescription</key>

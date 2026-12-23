@@ -193,6 +193,7 @@ private struct TestScanner: PrivacyScanning {
   ).environment(\.locale, Locale(identifier: "en_US"))
   try render(bar, "scroll-controls")
   session.authorizeAuto = { false }
+  session.targetAt = { _ in ScrollTarget(pid: 42, window: 12) }
   session.toggleAuto()
   try render(bar, "scroll-manual")
   let activity = try Data(contentsOf: folder.appendingPathComponent("activity.png"))
@@ -275,7 +276,7 @@ private struct TestScanner: PrivacyScanning {
     session.authorizeAuto = {
       order.append("accessibility"); return false
     }
-    session.showScrollingGuide = { order.append("guide") }
+    session.showScrollingGuide = { _ in order.append("guide") }
     session.onClose = { order.append("closed") }
     session.targetAt = { _ in
       Issue.record("Unexpected target lookup"); return nil

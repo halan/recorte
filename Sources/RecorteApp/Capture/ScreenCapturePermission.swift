@@ -11,6 +11,7 @@ final class ScreenCapturePermission: ObservableObject {
   private let preflight: () -> Bool
   var willRequest: (() -> Void)?
   var guide: (([PermissionPane]) -> Void)?
+  var accessibilityAllowed = { PermissionPane.accessibility.allowed }
   var mediaAllowed: (PermissionPane) -> Bool = { $0.allowed }
   private var requested = false
   private var requestedAccessibility = false
@@ -137,6 +138,14 @@ final class ScreenCapturePermission: ObservableObject {
     willRequest?()
     _ = request()
     return true
+  }
+
+  func openAccessibilityPreferences(open: (URL) -> Void = { _ = NSWorkspace.shared.open($0) }) {
+    if accessibilityAllowed() {
+      open(PermissionPane.accessibility.url)
+    } else {
+      requestScrollingAccess()
+    }
   }
 
   static func openSettings() {

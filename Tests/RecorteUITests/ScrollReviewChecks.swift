@@ -74,10 +74,20 @@
       checkUI(locked == session.rect && exported == nil)
       if session.count == 3 {
         session.authorizeAuto = { false }
-        let focus = NSApp.keyWindow
+        session.targetAt = { _ in ScrollTarget(pid: 42, window: 12) }
+        let guide = PermissionGuide(allowed: { $0 == .screen }, launch: { _ in false })
+        session.showScrollingGuide = { done in
+          guide.show([.screen, .accessibility]) { _ in done() }
+        }
         session.toggleAuto()
+        checkUI(guide.summary?.isVisible == true && guide.report?.granted == [.screen])
         checkUI(session.count == 3 && !session.closed && session.needsAccessibility)
-        checkUI(focus === NSApp.keyWindow && exported == nil)
+        checkUI(session.panel?.isVisible == false && session.border?.isVisible == false)
+        session.tick()
+        checkUI(!session.working && exported == nil)
+        guide.dismiss()
+        checkUI(session.panel?.isVisible == true && session.border?.isVisible == true)
+        checkUI(session.resumeAfterGuide() && session.count == 3 && !session.automatic)
       }
       if position == finish { break }
       position = min(finish, position + steps[index % steps.count])
