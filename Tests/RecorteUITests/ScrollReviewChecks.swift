@@ -365,6 +365,7 @@
       return true
     }
     session.onCapture = { delivered.append($0) }
+    var finalReads = 0
     session.request = { done in
       if steps >= 2 && stalledReads <= 9 && snappedFrom == nil {
         if stalledReads == 9 { offset = min(end, offset + 25) }
@@ -391,6 +392,13 @@
       for row in 1...5 {
         pane.setFillColor(gray: 0, alpha: 0.05 / CGFloat(row))
         pane.fill(CGRect(x: 0, y: row - 1, width: frame.width, height: 1))
+      }
+      if offset == end { finalReads += 1 }
+      if finalReads > 1 {
+        // Redraw both overlays during confirmation without moving the message.
+        pane.setFillColor(gray: 0.4, alpha: 1)
+        pane.fill(CGRect(x: 410, y: frame.height - 76, width: 136, height: 31))
+        bar.fill(CGRect(x: 0, y: 0, width: frame.width, height: footerHeight))
       }
       done(compositePixels([pane.makeImage()!, bar.makeImage()!], vertical: true))
     }
@@ -421,6 +429,7 @@
     checkUI(offset == end && session.metadata?.rows.count == fixture.body.height + footerHeight)
     checkUI(NSBitmapImageRep(data: delivered[0])?.pixelsHigh == fixture.body.height + footerHeight)
     if !review {
+      checkUI(finalReads >= 10, "Auto confirms the end despite changing overlays")
       try! delivered[0].write(to: dir.appendingPathComponent("scroll-overlays.png"))
     }
     logQA("Auto delivered the final strip once, review enabled: \(review)")

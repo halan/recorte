@@ -9,10 +9,12 @@ struct AutomaticScroll {
   private var uncertain = 0
   private var moved = false
   private var corrections = 0
+  private var endProbes = 0
   private var divisor: Int32 = 1
   private var lastForward: Int32 = 0
 
   mutating func forwardStep(_ requested: Int32) -> Int32 {
+    if stationary == 3 || stationary == 6 { endProbes += 1 }
     lastForward = min(-1, requested / divisor)
     return lastForward
   }
@@ -23,6 +25,7 @@ struct AutomaticScroll {
     switch result {
     case .added:
       stationary = 0
+      endProbes = 0
       uncertain = 0
       corrections = 0
       moved = true
@@ -33,12 +36,15 @@ struct AutomaticScroll {
       // Keep the confirmation frame in the normal loop. A delayed wheel or
       // newly loaded content must reset the streak before committing the PNG.
       if stationary >= 9 {
-        if corrections > 0 { return .realign }
+        // After a reverse correction, require two fresh forward probes at
+        // the last accepted position. A blocked first wheel is never an end.
+        if corrections > 0 && (!moved || endProbes < 2) { return .realign }
         return moved ? .finish : .stalled
       }
       return stationary == 3 || stationary == 6 ? .advance : .wait
     case .uncertain:
       stationary = 0
+      endProbes = 0
       uncertain += 1
       guard uncertain >= 3 else { return .wait }
       // Undo at most half and then a quarter of our own last forward event.
@@ -57,7 +63,7 @@ struct AutomaticScroll {
   // Require a unique alignment over at least half the moving viewport without that
   // narrow edge. ScrollDocument still takes every pixel from full-width frames.
   static func contentAlignment(
-    _ first: CGImage, _ second: CGImage, scrollbarWidth: Int, sideways: Bool
+    _ first: CGImage, _ second: CGImage, scrollbarWidth: Int, sideways: Bool, lastJoin: FrameAlignment? = nil
   ) -> FrameAlignment? {
     guard scrollbarWidth > 0, first.width == second.width, first.height == second.height else {
       return nil
@@ -66,7 +72,7 @@ struct AutomaticScroll {
     // A clockwise turn puts the horizontal scrollbar on the left.
     let body = CGRect(x: sideways ? inset : 0, y: 0, width: first.width - inset, height: first.height)
     guard let a = first.cropping(to: body), let b = second.cropping(to: body),
-      let match = alignFrames(a, b),
+      let match = alignFrames(a, b, lastJoin: lastJoin),
       match.overlap - match.fixedTop - match.fixedBottom
         >= max(32, (first.height - match.fixedTop - match.fixedBottom) / 2)
     else { return nil }

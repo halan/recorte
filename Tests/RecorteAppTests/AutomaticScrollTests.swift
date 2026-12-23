@@ -221,3 +221,23 @@ import Testing
   #expect(session.metadata?.rows.count == page.height)
   #expect(results.first == page.pngData())
 }
+
+@Test func recoveredEndNeedsConfirmedProgressAndFreshForwardProbes() {
+  for moved in [true, false] {
+    var driver = AutomaticScroll()
+    if moved { #expect(driver.sample(.added) == .advance) }
+    _ = driver.forwardStep(-40)
+    for _ in 0..<2 { #expect(driver.sample(.uncertain) == .wait) }
+    #expect(driver.sample(.uncertain) == .backtrack)
+    for read in 1...8 {
+      let action = driver.sample(.noMovement)
+      if read == 3 || read == 6 {
+        #expect(action == .advance)
+        _ = driver.forwardStep(-40)
+      } else {
+        #expect(action == .wait)
+      }
+    }
+    #expect(driver.sample(.noMovement) == (moved ? .finish : .realign))
+  }
+}

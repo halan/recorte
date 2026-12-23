@@ -7,6 +7,9 @@ package struct FrameAlignment: Equatable, Sendable {
   package let fixedBottom: Int
 
   package let shadow: Int
+  fileprivate var topColumns: Range<Int>?
+  fileprivate var bottomColumns: Range<Int>?
+  fileprivate var toolbarHeight = 0
 
   package init(overlap: Int, fixedTop: Int = 0, fixedBottom: Int = 0, shadow: Int = 0) {
     self.shadow = shadow
@@ -124,7 +127,7 @@ private struct RowProfile {
 
   /// A floating menu has stationary edges on rows where the page beside it moves.
   /// Require a recurring edge at the same horizontal location across several rows.
-  func hasPartialOverlay(against next: RowProfile, rows: Range<Int>, shift: Int) -> Bool {
+  func partialColumns(against next: RowProfile, rows: Range<Int>, shift: Int) -> Range<Int>? {
     var hits = [Int](repeating: 0, count: Self.width)
     for row in rows where distance(row, to: next, row) > 48 {
       let start = row * Self.width
@@ -142,10 +145,34 @@ private struct RowProfile {
           continue
         }
         hits[x] += 1
-        if hits[x] >= 6 { return true }
       }
     }
-    return false
+    guard let left = hits.firstIndex(where: { $0 >= 6 }), let right = hits.lastIndex(where: { $0 >= 6 })
+    else { return nil }
+    // Allow for the profile filter and a scrollbar cropped on the retry pass.
+    return max(0, left - 4)..<min(Self.width, right + 5)
+  }
+
+  func stationary(against next: RowProfile, after join: FrameAlignment) -> Bool {
+    let end = height - join.fixedBottom - join.shadow
+    guard join.fixedTop >= 0, end <= height, end - join.fixedTop >= max(32, height / 6) else { return false }
+    let rows = join.fixedTop..<end
+    guard rows.allSatisfy({ distance($0, to: next, $0) <= 2 }),
+      score(against: next, shift: 0, rows: rows, step: 1) != nil
+    else { return false }
+    // A partial menu only masks its own columns. Adjacent text still counts.
+    for (band, columns) in [
+      (0..<join.fixedTop, join.topColumns), (end..<(height - join.toolbarHeight), join.bottomColumns),
+    ] {
+      guard let columns else { continue }
+      for y in band {
+        for x in 0..<Self.width where !columns.contains(x) {
+          let i = y * Self.width + x
+          if abs(Int(values[i]) - Int(next.values[i])) > 2 { return false }
+        }
+      }
+    }
+    return true
   }
 
   /// Normalize by ink, so whitespace cannot overwhelm a small but important mismatch.
@@ -173,7 +200,9 @@ private struct RowProfile {
 /// Compare content at native row resolution. Stationary chrome is excluded from
 /// the search and discarded only if it actually conflicts with the moving content.
 /// Repeated text with more than one credible displacement requests a smaller step.
-package func alignFrames(_ first: CGImage, _ second: CGImage) -> FrameAlignment? {
+package func alignFrames(
+  _ first: CGImage, _ second: CGImage, lastJoin: FrameAlignment? = nil
+) -> FrameAlignment? {
   guard first.width == second.width, first.height == second.height, first.height >= 80,
     let a = RowProfile(first), let b = RowProfile(second)
   else { return nil }
@@ -182,6 +211,11 @@ package func alignFrames(_ first: CGImage, _ second: CGImage) -> FrameAlignment?
   while prefix < h && a.distance(prefix, to: b, prefix) <= 2 { prefix += 1 }
   if prefix == h {
     return a.detail.contains(where: { $0 >= 24 }) ? FrameAlignment(overlap: h) : nil
+  }
+  // An animated control can change after the final step. Require a detailed,
+  // unchanged body at the last accepted position before ignoring those edges.
+  if let lastJoin, a.stationary(against: b, after: lastJoin) {
+    return FrameAlignment(overlap: h)
   }
   let suffix = a.stationaryFooter(against: b)
   prefix = min(prefix, h / 3)
@@ -204,18 +238,18 @@ package func alignFrames(_ first: CGImage, _ second: CGImage) -> FrameAlignment?
   }
   // The same test works at either edge by reversing which frame supplies
   // the displaced row. The bands bound the seam, not the exported image.
-  func overlays(shift: Int) -> (top: Int, bottom: Int) {
+  func overlays(shift: Int) -> (top: Range<Int>?, bottom: Range<Int>?) {
     let band = min(h / 3, h - shift)
-    let top = a.hasPartialOverlay(against: b, rows: 0..<band, shift: shift)
-    let bottom = b.hasPartialOverlay(against: a, rows: (h - band)..<h, shift: -shift)
-    return (top ? band : 0, bottom ? band : 0)
+    let top = a.partialColumns(against: b, rows: 0..<band, shift: shift)
+    let bottom = b.partialColumns(against: a, rows: (h - band)..<h, shift: -shift)
+    return (top, bottom)
   }
   search(from: prefix, excludingLast: suffix)
   let fallback = matches.isEmpty
   if fallback {
     let mask = overlays(shift: 0)
-    let start = max(prefix, mask.top)
-    let end = max(suffix, mask.bottom)
+    let start = max(prefix, mask.top == nil ? 0 : h / 3)
+    let end = max(suffix, mask.bottom == nil ? 0 : h / 3)
     guard start > prefix || end > suffix else { return nil }
     search(from: start, excludingLast: end)
     guard let candidate = matches.min(by: { $0.score < $1.score }), candidate.shift > 0,
@@ -236,17 +270,23 @@ package func alignFrames(_ first: CGImage, _ second: CGImage) -> FrameAlignment?
   // Blank rows often coincide at identical screen positions. Keep them unless the
   // overlap proves that a stationary overlay has replaced the underlying pixels.
   let mask = overlays(shift: shift)
-  if fallback && mask.top == 0 && mask.bottom == 0 { return nil }
-  let top = max(mask.top, (0..<prefix).last(where: conflict).map { $0 + 1 } ?? 0)
-  let bottom = ((overlap - suffix)..<overlap).first(where: conflict).map { overlap - $0 } ?? 0
-  if mask.bottom > bottom {
-    return FrameAlignment(overlap: overlap, fixedTop: top, fixedBottom: mask.bottom)
+  if fallback && mask.top == nil && mask.bottom == nil { return nil }
+  let band = min(h / 3, overlap)
+  let top = max(mask.top == nil ? 0 : band, (0..<prefix).last(where: conflict).map { $0 + 1 } ?? 0)
+  var bottom = ((overlap - suffix)..<overlap).first(where: conflict).map { overlap - $0 } ?? 0
+  let toolbarHeight = bottom
+  var depth = 0
+  if mask.bottom != nil && band > bottom {
+    bottom = band
+  } else if bottom > 0, let shadow = a.footerShadow(against: b, shift: shift, boundary: h - bottom) {
+    depth = shadow.count
+    bottom = h - shadow.upperBound
   }
-  if bottom > 0, let shadow = a.footerShadow(against: b, shift: shift, boundary: h - bottom) {
-    return FrameAlignment(
-      overlap: overlap, fixedTop: top, fixedBottom: h - shadow.upperBound, shadow: shadow.count)
-  }
-  return FrameAlignment(overlap: overlap, fixedTop: top, fixedBottom: bottom)
+  var match = FrameAlignment(overlap: overlap, fixedTop: top, fixedBottom: bottom, shadow: depth)
+  match.topColumns = mask.top
+  match.bottomColumns = mask.bottom
+  if mask.bottom != nil { match.toolbarHeight = toolbarHeight }
+  return match
 }
 
 package func overlapRows(_ first: CGImage, _ second: CGImage) -> Int? {

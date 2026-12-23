@@ -272,7 +272,7 @@ func whiteFooterPaddingRevealedByLaterText(scale: Int) throws {
 @Test(arguments: [1, 2], [1, 2, 3])
 func floatingMenusAppearOnceAtTheirOwnEdges(scale: Int, edges: Int) throws {
   let width = 320, height = 360
-  func frame(_ offset: Int, rows: Int) throws -> CGImage {
+  func frame(_ offset: Int, rows: Int, newText: Bool = false) throws -> CGImage {
     let context = try #require(
       CGContext(
         data: nil, width: width * scale, height: rows * scale,
@@ -287,6 +287,10 @@ func floatingMenusAppearOnceAtTheirOwnEdges(scale: Int, edges: Int) throws {
     for y in 0..<rows {
       let line = offset + y
       box(8, y, 48 + line * 37 % 237, 1, CGFloat(line * 41 % 199) / 255)
+    }
+    if newText {
+      box(12, 10, 130, 54, 0.13)
+      box(188, rows - 74, 106, 50, 0.23)
     }
     for (x, y, flag) in [(182, 0, 1), (38, rows - 86, 2)] where edges & flag != 0 {
       box(x - 4, y - 3, 112, 94, 0.8)
@@ -305,6 +309,10 @@ func floatingMenusAppearOnceAtTheirOwnEdges(scale: Int, edges: Int) throws {
     previous = image
   }
   if edges == 3 {
+    let changed = try frame(160, rows: height, newText: true)
+    let current = try #require(previous)
+    let result = alignFrames(current, changed, lastJoin: document.lastJoin)
+    #expect(result?.overlap != current.height, "Text next to menus is still page content")
     let repair = try frame(60, rows: height)
     let repaired = document.retake(join: 0, using: repair)
     #expect(repaired)
