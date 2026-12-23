@@ -1,0 +1,3 @@
+"NSMicrophoneUsageDescription" = "Gravar sua voz quando você ativar o microfone na gravação de tela.";
+"NSCameraUsageDescription" = "Mostrar a câmera na gravação da tela ou gravar um vídeo sobreposto no editor.";
+"NSLocalNetworkUsageDescription" = "Compartilhe um PNG exportado por cinco minutos na sua rede local ao solicitar um link.";

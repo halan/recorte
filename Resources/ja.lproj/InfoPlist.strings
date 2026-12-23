@@ -1,0 +1,3 @@
+"NSMicrophoneUsageDescription" = "画面収録でマイクを有効にすると、音声が録音されます。";
+"NSCameraUsageDescription" = "画面収録にカメラを表示したり、エディタで重ねるビデオを録画したりします。";
+"NSLocalNetworkUsageDescription" = "リンクをリクエストすると、書き出したPNGをローカルネットワークで5分間共有します。";

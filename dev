@@ -1,0 +1,100 @@
+#!/bin/zsh
+set -euo pipefail
+cd "${0:A:h}"
+export PATH="$PWD/.build/dev-tools:$PATH"
+action=${1:-help}
+if (( $# )); then shift; fi
+swiftlint_check() {
+  local sdk=$(xcode-select -p)
+  if [[ $sdk == */CommandLineTools ]]; then
+    export DYLD_FRAMEWORK_PATH="$sdk/usr/lib"
+  fi
+  swiftlint lint --no-cache --quiet
+}
+case $action in
+  doctor)
+    swift --version
+    swift format --version
+    node --version
+    xcrun --find llvm-cov
+    for tool in swiftlint periphery xctrace ffmpeg; do
+      command -v "$tool" || echo "Optional tool unavailable: $tool"
+    done
+    git status -sb | sed -n 1p
+    ;;
+  tools) zsh scripts/dev-tools.sh ;;
+  build|run|restore|identity) zsh scripts/local-app.sh "$action" "$@" ;;
+  format) swift format format -i -r Sources Tests Package.swift ;;
+  lint)
+    swift format lint --strict -r Sources Tests Package.swift
+    if command -v swiftlint >/dev/null; then
+      swiftlint_check
+    elif [[ ${REQUIRE_SWIFTLINT:-0} == 1 ]]; then
+      echo 'Run ./dev tools first' >&2; exit 1
+    else
+      echo 'SwiftLint unavailable. Run ./dev tools to include complexity checks.'
+    fi ;;
+  strict)
+    swift build --scratch-path .build/strict --target RecorteApp \
+      -Xswiftc -strict-concurrency=complete -Xswiftc -warnings-as-errors "$@" ;;
+  test)
+    case ${1:-} in
+      permissions|recording|editor|collection|video|privacy|selection|visual|all)
+        BUILD_ONLY=1 zsh qa.sh
+        node scripts/desktop.mjs "$@" ;;
+      *) zsh unit.sh "$@" ;;
+    esac ;;
+  docs) node --test Tests/DocumentationTests/*.test.mjs; node scripts/check-docs.mjs ;;
+  coverage)
+    zsh unit.sh --scratch-path .build/coverage --enable-code-coverage "$@"
+    bin=$(swift build --scratch-path .build/coverage --show-bin-path)
+    mkdir -p Artifacts/Coverage
+    xcrun llvm-cov show "$bin/RecortePackageTests.xctest/Contents/MacOS/RecortePackageTests" \
+      -instr-profile="$bin/codecov/default.profdata" -format=html -output-dir=Artifacts/Coverage "$PWD/Sources"
+    echo "Report: $PWD/Artifacts/Coverage/index.html"
+    node scripts/coverage.mjs "$bin/codecov/Recorte.json" ;;
+  unused)
+    bin=$(swift build --scratch-path .build/coverage --show-bin-path)
+    [[ -d "$bin/index/store" ]] || ./dev coverage
+    periphery scan --retain-public --index-store-path "$bin/index/store" ;;
+  qa) zsh qa-local.sh "$@" ;;
+  desktop)
+    if [[ ${1:-} == changed ]]; then
+      node scripts/desktop.mjs "$@"
+    else
+      zsh qa.sh
+      zsh scripts/qa-desktop.sh "$@"
+    fi ;;
+  snapshots)
+    case ${1:-compare} in
+      record|compare) RECORTE_SNAPSHOTS="${1:-compare}" zsh unit.sh --filter 'permissionArrowSnapshots|visualDiffDetectsChanges' ;;
+      *) echo "Use ./dev snapshots [record|compare]" >&2; exit 2 ;;
+    esac ;;
+  sanitize)
+    case ${1:-} in
+      address|thread) sanitizer=$1; shift ;;
+      *) echo "Use ./dev sanitize address|thread [test options]" >&2; exit 2 ;;
+    esac
+    zsh unit.sh --scratch-path ".build/sanitize-$sanitizer" --sanitize="$sanitizer" "$@" ;;
+  profile)
+    if ! xcrun --find xctrace >/dev/null 2>&1; then
+      echo 'Time Profiler requires full Xcode. Select it with DEVELOPER_DIR.' >&2; exit 2
+    fi
+    ./dev identity
+    root=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
+    pid=$(pgrep -x Recorte | while read -r n; do
+      if [[ "$(ps -p "$n" -o comm=)" == "$root/Recorte.app/Contents/MacOS/Recorte" ]]; then echo "$n"; fi
+    done) || true
+    [[ "$pid" == <-> ]] || { echo "Open one root Recorte.app first." >&2; exit 2; }
+    mkdir -p Artifacts/Profile
+    xcrun xctrace record --template 'Time Profiler' --time-limit 20s --attach "$pid" \
+      --output "Artifacts/Profile/Recorte-$(date +%Y%m%d%H%M%S).trace" ;;
+  benchmark)
+    mkdir -p Artifacts/Benchmark
+    RECORTE_BENCHMARK=1 zsh unit.sh -c release --filter detailedMaskWorkload "$@" 2>&1 | tee Artifacts/Benchmark/latest.log
+    grep -F 'Test detailedMaskWorkload() passed' Artifacts/Benchmark/latest.log >/dev/null ;;
+  verify) ./dev lint; ./dev strict; zsh qa-local.sh "$@" ;;
+  release) zsh scripts/package.sh "$@" ;;
+  help|-h|--help) echo 'Usage: ./dev doctor|tools|build|run|identity|restore|format|lint|strict|test|docs|coverage|unused|qa|desktop|snapshots|sanitize|profile|benchmark|verify|release' ;;
+  *) ./dev help >&2; exit 2 ;;
+esac

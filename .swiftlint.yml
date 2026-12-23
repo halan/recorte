@@ -1,0 +1,22 @@
+included:
+  - Sources
+only_rules:
+  - duplicate_imports
+  - duplicated_key_in_dictionary_literal
+  - identical_operands
+  - unused_optional_binding
+  - unneeded_break_in_switch
+  - weak_delegate
+  - cyclomatic_complexity
+  - function_body_length
+  - type_body_length
+cyclomatic_complexity:
+  warning: 18
+  error: 40
+  ignores_case_statements: true
+function_body_length:
+  warning: 110
+  error: 240
+type_body_length:
+  warning: 500
+  error: 850

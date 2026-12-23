@@ -1,0 +1,3 @@
+"NSMicrophoneUsageDescription" = "录制屏幕时，如果启用麦克风，将会录制你的声音。";
+"NSCameraUsageDescription" = "在录屏时显示摄像头画面或在编辑器中录制叠加视频。";
+"NSLocalNetworkUsageDescription" = "请求链接时，在本地网络上共享导出的 PNG 五分钟。";

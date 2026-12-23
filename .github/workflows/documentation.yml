@@ -1,0 +1,27 @@
+name: Documentation
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  guide:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test Tests/DocumentationTests/*.test.mjs
+      - if: github.event_name == 'pull_request'
+        run: node scripts/check-docs.mjs --pr
+      - if: github.event_name == 'push'
+        run: node scripts/check-docs.mjs

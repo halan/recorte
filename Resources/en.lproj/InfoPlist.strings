@@ -1,0 +1,3 @@
+"NSMicrophoneUsageDescription" = "Record your voice when you enable the microphone for screen recording.";
+"NSCameraUsageDescription" = "Show your camera in a screen recording or record a video overlay in the editor.";
+"NSLocalNetworkUsageDescription" = "Share an exported PNG for five minutes on your local network when you request a link.";

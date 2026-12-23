@@ -1,0 +1,3 @@
+"NSMicrophoneUsageDescription" = "Recorte enregistre votre voix lorsque vous activez le micro pour l’enregistrement de l’écran.";
+"NSCameraUsageDescription" = "Afficher la caméra pendant la capture ou enregistrer une vidéo en incrustation dans l’éditeur.";
+"NSLocalNetworkUsageDescription" = "Partagez un PNG exporté pendant cinq minutes sur votre réseau local à votre demande.";

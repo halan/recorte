@@ -1,0 +1,180 @@
+name: macOS checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 5 * * 1'
+
+concurrency:
+  group: recorte-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      mode: ${{ steps.scope.outputs.mode }}
+      suites: ${{ steps.scope.outputs.suites }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: scope
+        run: node scripts/ci-plan.mjs
+  domain:
+    needs: plan
+    if: needs.plan.outputs.mode != 'docs'
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check formatting and complexity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ./dev tools
+          REQUIRE_SWIFTLINT=1 ./dev lint
+      - name: Check production concurrency
+        run: |
+          set -o pipefail
+          swift build --target RecorteApp -Xswiftc -strict-concurrency=complete -Xswiftc -warnings-as-errors 2>&1 | tee concurrency.log
+      - name: Test domains, documentation and signed bundles
+        run: BUILD_ONLY=1 zsh qa-local.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-comparison
+          path: Artifacts/Visual
+          if-no-files-found: ignore
+      - name: Preserve executable permissions for the desktop jobs
+        run: tar -czf harness.tgz "Artifacts/QA/Recorte UI Test.app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recorte-desktop-harness
+          path: harness.tgz
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: concurrency
+          path: concurrency.log
+          retention-days: 5
+  desktop:
+    needs: [domain, plan]
+    if: needs.plan.outputs.mode == 'full'
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [de, en, es, fr, ja, pt-BR, zh-Hans]
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: recorte-desktop-harness
+      - run: tar -xzf harness.tgz
+      - run: zsh scripts/qa-desktop.sh ${{ matrix.language }}
+      - name: Keep only synthetic reports and images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recorte-window-checks-${{ matrix.language }}
+          retention-days: 5
+          if-no-files-found: ignore
+          path: |
+            Artifacts/QA-local.*/*/*-tests.txt
+            Artifacts/QA-local.*/*/*.png
+  focused:
+    needs: [domain, plan]
+    if: needs.plan.outputs.mode == 'focused'
+    runs-on: macos-15
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.plan.outputs.suites) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: recorte-desktop-harness
+      - run: tar -xzf harness.tgz
+      - run: node scripts/desktop.mjs ${{ matrix.suite }} en
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-${{ matrix.suite }}
+          path: |
+            Artifacts/Suites-*/results.json
+            Artifacts/Suites-*/*/screen-tests.txt
+            Artifacts/Suites-*/*/*.png
+  diagnostics:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [coverage, address, thread, benchmark]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          case ${{ matrix.check }} in
+            address|thread) ./dev sanitize ${{ matrix.check }} ;;
+            *) ./dev ${{ matrix.check }} ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostic-${{ matrix.check }}
+          path: |
+            Artifacts/Coverage
+            Artifacts/Benchmark
+          if-no-files-found: ignore
+  installer:
+    needs: plan
+    if: needs.plan.outputs.mode == 'full'
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and verify the native macOS installer
+        run: zsh scripts/package.sh
+      - name: Keep the unsigned test installer and its checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: recorte-installer-unsigned-${{ runner.arch }}
+          retention-days: 5
+          if-no-files-found: error
+          path: |
+            Artifacts/Installer/*.pkg
+            Artifacts/Installer/*.pkg.sha256

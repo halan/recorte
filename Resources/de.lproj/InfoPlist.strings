@@ -1,0 +1,3 @@
+"NSMicrophoneUsageDescription" = "Recorte nimmt deine Stimme auf, wenn du bei der Bildschirmaufnahme das Mikrofon aktivierst.";
+"NSCameraUsageDescription" = "Kamera bei der Bildschirmaufnahme einblenden oder im Editor ein Video aufnehmen.";
+"NSLocalNetworkUsageDescription" = "Auf Wunsch ein exportiertes PNG fünf Minuten lang im lokalen Netzwerk teilen.";
