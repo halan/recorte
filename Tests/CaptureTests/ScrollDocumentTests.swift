@@ -67,7 +67,7 @@ private func rgba(_ image: CGImage) throws -> Data {
 }
 
 @Test(arguments: [1, 2])
-func manualScrollExcludesFixedChromeAndStopsBeforeReplyAtNativeResolution(scale: Int) throws {
+func manualScrollKeepsFixedChromeOnceAndStopsBeforeReplyAtNativeResolution(scale: Int) throws {
   var document = ScrollDocument()
   var prior: CGImage?
   let offsets = [0, 77, 172, 264, 351, 437, 528, 616, 706, 772]
@@ -87,13 +87,18 @@ func manualScrollExcludesFixedChromeAndStopsBeforeReplyAtNativeResolution(scale:
     previous = offset
     prior = next
   }
-  #expect(document.width == 192 * scale && document.height == 980 * scale)
+  #expect(document.width == 192 * scale && document.height == 1012 * scale)
   #expect(document.joins.count == offsets.count - 1)
   var cuts = ScrollCuts(empty: document.emptyRows, scale: CGFloat(scale))
+  let full = try #require(document.render(rows: 0..<document.height))
+  let page = try messageFrame(start: 0, rows: 980, top: 24, bottom: 8, scale: scale)
+  let identical = try rgba(full) == rgba(page)
+  #expect(identical)
+  cuts.set(24 * scale, boundary: .start)
   #expect(cuts.firstMargin == 12 * scale)
-  let end = cuts.propose(906 * scale, boundary: .end, snapping: true)
+  let end = cuts.propose(930 * scale, boundary: .end, snapping: true)
   #expect(end.mirrored && end.margin == 12 * scale)
-  #expect(end.row == 898 * scale)
+  #expect(end.row == 922 * scale)
   cuts.set(end.row, boundary: .end)
   let actual = try #require(document.render(rows: cuts.range))
   let expected = try messageFrame(start: 0, rows: 898, scale: scale)
@@ -224,7 +229,7 @@ func stickyFooterWithChangingButtonKeepsEveryBodyRow(scale: Int, footer: Int) th
     previous = frame
   }
   let output = try #require(document.render(rows: 0..<document.height))
-  let expected = try messageFrame(start: 0, rows: body + 181, scale: scale)
+  let expected = try messageFrame(start: 0, rows: body + 181, bottom: footer, scale: scale, badge: 210)
   #expect(document.height == expected.height)
   let same = try rgba(output) == rgba(expected)
   #expect(same)
@@ -241,7 +246,7 @@ func whiteFooterPaddingRevealedByLaterText(scale: Int) throws {
     previous = frame
   }
   let output = try #require(document.render(rows: 0..<document.height))
-  let expected = try messageFrame(start: 0, rows: 373, scale: scale)
+  let expected = try messageFrame(start: 0, rows: 373, bottom: 48, scale: scale, badge: 0)
   let same = try rgba(output) == rgba(expected)
   #expect(same)
 }
@@ -262,4 +267,50 @@ func whiteFooterPaddingRevealedByLaterText(scale: Int) throws {
   let a = try messageFrame(start: 0, rows: 240, narrow: true)
   let b = try messageFrame(start: 59, rows: 240, narrow: true)
   #expect(alignFrames(a, b) == FrameAlignment(overlap: 181))
+}
+
+@Test(arguments: [1, 2], [1, 2, 3])
+func floatingMenusAppearOnceAtTheirOwnEdges(scale: Int, edges: Int) throws {
+  let width = 320, height = 360
+  func frame(_ offset: Int, rows: Int) throws -> CGImage {
+    let context = try #require(
+      CGContext(
+        data: nil, width: width * scale, height: rows * scale,
+        bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+    context.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
+    func box(_ x: Int, _ y: Int, _ w: Int, _ h: Int, _ gray: CGFloat) {
+      context.setFillColor(gray: gray, alpha: 1)
+      context.fill(CGRect(x: x, y: rows - y - h, width: w, height: h))
+    }
+    box(0, 0, width, rows, 1)
+    for y in 0..<rows {
+      let line = offset + y
+      box(8, y, 48 + line * 37 % 237, 1, CGFloat(line * 41 % 199) / 255)
+    }
+    for (x, y, flag) in [(182, 0, 1), (38, rows - 86, 2)] where edges & flag != 0 {
+      box(x - 4, y - 3, 112, 94, 0.8)
+      box(x, y, 104, 86, 1)
+      box(x + 12, y + 18, 61, 12, 0.5)
+      box(x + 12, y + 52, 74, 12, 0.1)
+    }
+    return try #require(context.makeImage())
+  }
+  var document = ScrollDocument()
+  var previous: CGImage?
+  for offset in [0, 42, 83, 116, 159, 160] {
+    let image = try frame(offset, rows: height)
+    let match = previous.flatMap { alignFrames($0, image) }
+    try #require(document.append(image, alignment: match) == .added)
+    previous = image
+  }
+  if edges == 3 {
+    let repair = try frame(60, rows: height)
+    let repaired = document.retake(join: 0, using: repair)
+    #expect(repaired)
+  }
+  let result = try #require(document.render(rows: 0..<document.height))
+  let expected = try frame(0, rows: height + 160)
+  let identical = try rgba(result) == rgba(expected)
+  #expect(identical)
 }

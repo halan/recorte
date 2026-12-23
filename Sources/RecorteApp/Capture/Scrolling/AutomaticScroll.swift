@@ -54,7 +54,7 @@ struct AutomaticScroll {
   }
 
   // A scrollbar can appear on the first step as well as at the end.
-  // Require a unique alignment over at least half the viewport without that
+  // Require a unique alignment over at least half the moving viewport without that
   // narrow edge. ScrollDocument still takes every pixel from full-width frames.
   static func contentAlignment(
     _ first: CGImage, _ second: CGImage, scrollbarWidth: Int, sideways: Bool
@@ -66,7 +66,9 @@ struct AutomaticScroll {
     // A clockwise turn puts the horizontal scrollbar on the left.
     let body = CGRect(x: sideways ? inset : 0, y: 0, width: first.width - inset, height: first.height)
     guard let a = first.cropping(to: body), let b = second.cropping(to: body),
-      let match = alignFrames(a, b), match.overlap - match.fixedTop - match.fixedBottom >= first.height / 2
+      let match = alignFrames(a, b),
+      match.overlap - match.fixedTop - match.fixedBottom
+        >= max(32, (first.height - match.fixedTop - match.fixedBottom) / 2)
     else { return nil }
     return match
   }

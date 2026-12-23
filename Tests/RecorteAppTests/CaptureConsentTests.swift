@@ -169,14 +169,27 @@ import Testing
   let size = CGSize(width: 532, height: 110)
   for width in [800, 1440, 2560] {
     let visible = CGRect(x: -width, y: 20, width: width, height: 880)
-    for y in [30, 240] {
+    for y in [210, 240] {
       let settings = CGRect(x: -width + 40, y: y, width: 700, height: 600)
       let card = PermissionPane.accessibility.position(size: size, settings: settings, visible: visible)
       #expect(visible.contains(card))
       #expect(card.maxX == settings.maxX - 12)
       #expect(card.maxY < settings.midY)
-      #expect(settings.contains(card))
-      #expect(card.minY == settings.minY + 12)
+      #expect(card.maxY + PermissionArrow.peakAboveCard + 8 <= settings.minY)
+    }
+  }
+}
+
+@Test func compactAccessibilityGuideStaysLeftOfList() {
+  for width in [800, 1440, 2560] {
+    let visible = CGRect(x: -width, y: 20, width: width, height: 720)
+    for gap in [0, 40, 130] {
+      let settings = CGRect(x: -width + 40, y: 20 + gap, width: 700, height: 570)
+      let pane = PermissionPane.accessibility
+      #expect(pane.besideList(settings: settings, visible: visible))
+      let card = pane.position(size: CGSize(width: 160, height: 210), settings: settings, visible: visible)
+      #expect(visible.contains(card))
+      #expect(card.maxX + PermissionArrow.peakAboveCard + 12 < settings.minX + 200)
     }
   }
 }

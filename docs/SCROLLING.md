@@ -73,7 +73,13 @@ Choose **Review scrolling capture** from the direction menu if you need to resam
 
 ## When stitching stops
 
-The preview keeps a small overlap at each join. A large jump, a repeated paragraph, animated content or a moving overlay can prevent a reliable match. Recorte excludes a fixed bottom toolbar when overlapping frames show where the moving content ends. A small button can change while the rest of the bar stays fixed. When Recorte detects a narrow shadow above the bar, it uses clearer rows from the next frame and keeps the last visible lines as shown on screen. Start on the scrolling content above the bar. If the toolbar changes height, floats over the middle, or covers the last lines even at the end, hide it or select just the scrolling area. Recorte can only stitch rows that become visible. Manual scrolling does not inspect the page structure, sign in to mail or save raw frames.
+### Fixed menus and toolbars
+
+Recorte keeps the top of the first frame and the bottom of the last scrolling frame. A fixed menu or reply bar appears once. Recorte looks for stationary edges beside moving text and compares the clear part of the page to place each join. Use **Review on finish** to trim either end.
+
+[See an automatic capture with a fixed menu and a bottom toolbar](screenshots/scroll-overlays.png).
+
+Start the scroll over the page itself. If a menu intercepts the wheel, covers the middle of the page or changes size, close it or narrow the selection. A large jump or repeated paragraphs can prevent a reliable match. Text hidden in every frame cannot be recovered. Manual scrolling does not inspect the page structure, sign in to mail or save raw frames.
 
 Native capture accepts at most 500 strips and 60 million assembled pixels, with a separate 85 million pixel budget for retained rows including overlap. If you reach a limit, finish the current capture and start a second one with a recognizable overlap.
 

@@ -94,52 +94,44 @@ package struct ScrollDocument {
     else { return .uncertain }
     if match.overlap == h { return .noMovement }
     let step = h - match.overlap
-    let firstJoin = strips.count == 1
-    let bottom = max(footer, match.fixedBottom)
-    // Keep the final visible rows, including those under a translucent shadow.
-    // On the next join take these same rows from the clear overlap instead.
+    // Keep the first frame's top intact. Replace the previous lower overlay
+    // (including its shadow) with the same document rows from the new frame,
+    // then retain the new bottom until the next successful join.
+    let bottom =
+      shadow > 0 && match.shadow == 0 && match.fixedBottom <= footer + 2 * shadow
+      ? footer : max(footer, match.fixedBottom)
     let depth = max(shadow, match.shadow)
-    let replace = firstJoin ? depth : min(depth, strips[strips.count - 1].height - 1)
-    guard bottom + replace + match.fixedTop < match.overlap else { return .uncertain }
-    // White padding on a toolbar can coincide with a paragraph gap on the
-    // first join. Only refine a known footer into an untouched, blank tail.
-    let padding = firstJoin ? 0 : bottom - footer
-    let trim = firstJoin ? 0 : padding + replace
-    if trim > 0 {
-      guard footer > 0, let last = strips.last, last.adjustment == 0, trim < last.height,
-        last.emptyRows.dropLast(replace).suffix(padding).allSatisfy({ $0 })
-      else { return .uncertain }
+    let trim = bottom + depth
+    let top = max(header, match.fixedTop)
+    guard trim + top < match.overlap, let last = strips.last, trim < last.height else {
+      return .uncertain
     }
-    let spare = min(96, max(0, match.overlap - bottom - replace - match.fixedTop))
-    guard retainedRows + step + spare + replace <= 85_000_000 / w,
-      height + step <= 60_000_000 / w
-    else { return .limit }
-    let rows = (match.overlap - bottom - replace)..<(h - bottom)
-    guard let strip = ScrollStrip(image, rows: rows, spare: spare) else { return .failed }
-    if firstJoin {
-      if match.fixedTop > 0 || bottom > 0 {
-        guard
-          let first = ScrollStrip(strips[0].pixels, rows: match.fixedTop..<(h - bottom - replace), spare: 0)
-        else { return .failed }
-        strips[0] = first
-        height = first.height
-        retainedRows = first.height
+    if trim > 0 {
+      guard last.adjustment == 0 else { return .uncertain }
+      // A growing footer may absorb blank padding, never already accepted text.
+      if strips.count > 1 && bottom > footer {
+        guard last.emptyRows.dropLast(footer + shadow).suffix(bottom - footer).allSatisfy({ $0 })
+        else { return .uncertain }
       }
-      header = match.fixedTop
-    } else if trim > 0, let last = strips.last {
+    }
+    let spare = min(96, match.overlap - trim - top)
+    guard retainedRows + step + spare <= 85_000_000 / w, height + step <= 60_000_000 / w
+    else { return .limit }
+    guard let strip = ScrollStrip(image, rows: (match.overlap - trim)..<h, spare: spare)
+    else { return .failed }
+    if trim > 0 {
       guard
         let shorter = ScrollStrip(
           last.pixels, rows: last.overlap..<(last.pixels.height - trim), spare: last.overlap)
       else { return .failed }
       strips[strips.count - 1] = shorter
-      height -= trim
-      retainedRows -= trim
     }
+    header = top
     footer = bottom
     shadow = depth
     strips.append(strip)
-    retainedRows += step + replace + spare
-    height += step + replace
+    retainedRows += step + spare
+    height += step
     return .added
   }
 
@@ -195,10 +187,10 @@ extension ScrollDocument {
     let upper = strips[index]
     let lower = strips[index + 1]
     let cut = seams[index].row
-    let inset = min(40, viewportHeight / 10, upper.height - 1, lower.height - 1)
-    let span = min(96, viewportHeight / 4, cut - inset, height - cut - inset)
+    let visible = header..<(viewportHeight - footer - shadow)
+    let inset = min(40, viewportHeight / 10, visible.count / 8, upper.height - 1, lower.height - 1)
+    let span = min(96, viewportHeight / 4, visible.count / 2 - inset, cut - inset, height - cut - inset)
     guard inset >= 4, span >= 32 else { return false }
-    let visible = header..<(viewportHeight - footer)
     guard let before = render(rows: (cut - inset - span)..<(cut - inset)),
       let after = render(rows: (cut + inset)..<(cut + inset + span)),
       let a = uniqueAnchor(before, in: image, visible: visible),

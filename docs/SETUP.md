@@ -66,14 +66,16 @@ For recordings, allow the camera and microphone inputs you selected. macOS can s
 ### If Recorte is missing from the list
 
 1. Start a capture or choose **Enable screen recording for Recorte** from the warning triangle in the menu bar. For automatic scrolling, use **Auto** in the capture bar or **Accessibility** in [Capture settings](SETTINGS.md#capture-and-files).
-2. Wait for the guide to appear. For **Accessibility**, choose **Allow**. The blue arrow hops above the draggable app icon. With Reduce Motion enabled the card and arrow appear in place. For Screen Recording, use the **first** list, above **System Audio Recording Only**. If Accessibility is available, the guide follows the bottom of the first list. Otherwise, Recorte estimates its position from the window height. You can move the guide by its background if your list is shorter or longer.
+2. Wait for the guide to appear. For **Accessibility**, choose **Allow**. The Accessibility card appears below the Settings window. If space is tight, a compact card sits on the left and its arrow points right. With Reduce Motion enabled the card and arrow appear in place. For Screen Recording, use the **first** list, above **System Audio Recording Only**. If Accessibility is available, the guide follows the bottom of the first list. Otherwise, Recorte estimates its position from the window height. You can move the guide by its background if your list is shorter or longer.
 3. Drag the Recorte icon or name from the [floating guide](screenshots/permission-screen.png) into the list. The item represents the running app. If Recorte is already listed, turn it on. Confirm any prompts from macOS.
 4. If the list rejects a drop or you prefer the keyboard, choose **Copy app path**. Click **+** below the list, press **⇧⌘G**, paste the path and confirm **Recorte.app**. Move the card by its background if a control is covered.
 5. Use the round left arrow or **Esc** with the card focused to return to the report. When Recorte detects all required permissions the guide closes. Reopen the same app if macOS asks. Choose **Capture Area** again from the menu bar.
 
 ![The selected permission leaves a dashed space in the report while System Settings is open](screenshots/permission-pending.png)
 ![Example with eight sample apps. Even at the top of the jump, the arrow leaves the plus and minus buttons visible.](screenshots/permission-placement.png)
-![Accessibility card pointing up from the running app toward the list in System Settings](screenshots/permission-accessibility.png)
+![Accessibility guide below Settings with the arrow pointing up](screenshots/permission-below.png)
+
+![Compact Accessibility guide beside the list with the arrow pointing right](screenshots/permission-accessibility.png)
 
 ### After a local rebuild
 

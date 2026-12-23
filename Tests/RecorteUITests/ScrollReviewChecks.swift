@@ -386,7 +386,8 @@
         data: nil, width: frame.width, height: frame.height, bitsPerComponent: 8,
         bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-      pane.draw(frame, in: CGRect(x: 0, y: 0, width: frame.width, height: frame.height))
+      pane.draw(
+        MessageFixture.withMenu(frame), in: CGRect(x: 0, y: 0, width: frame.width, height: frame.height))
       for row in 1...5 {
         pane.setFillColor(gray: 0, alpha: 0.05 / CGFloat(row))
         pane.fill(CGRect(x: 0, y: row - 1, width: frame.width, height: 1))
@@ -417,8 +418,11 @@
       await expectEventually("Confirm Auto review") { session.closed }
     }
     checkUI(session.closed && session.reviewWindow == nil && delivered.count == 1)
-    checkUI(offset == end && session.metadata?.rows.count == fixture.body.height)
-    checkUI(NSBitmapImageRep(data: delivered[0])?.pixelsHigh == fixture.body.height)
+    checkUI(offset == end && session.metadata?.rows.count == fixture.body.height + footerHeight)
+    checkUI(NSBitmapImageRep(data: delivered[0])?.pixelsHigh == fixture.body.height + footerHeight)
+    if !review {
+      try! delivered[0].write(to: dir.appendingPathComponent("scroll-overlays.png"))
+    }
     logQA("Auto delivered the final strip once, review enabled: \(review)")
   }
 #endif

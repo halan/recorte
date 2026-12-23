@@ -14,7 +14,9 @@
       let overlay = arrow.window
     else { checkUI(false, "Missing guide"); return }
     root.cacheDisplay(in: root.bounds, to: image)
-    let size = CGSize(width: panel.frame.width + 32, height: panel.frame.height + 66)
+    let size = CGSize(
+      width: panel.frame.width + (arrow.pointsRight ? 82 : 32),
+      height: panel.frame.height + (arrow.pointsRight ? 32 : 66))
     let rep = NSBitmapImageRep(
       bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2),
       pixelsHigh: Int(size.height * 2), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
@@ -24,11 +26,12 @@
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
     let origin = CGPoint(x: 16, y: 16)
     image.draw(in: CGRect(origin: origin, size: panel.frame.size))
-    PermissionArrow.draw(
-      at: CGPoint(
-        x: origin.x + overlay.frame.midX - panel.frame.minX,
-        y: origin.y + overlay.frame.minY - panel.frame.minY + PermissionArrow.baseInset
-          + PermissionArrow.height(at: 0.39, reduceMotion: false)))
+    let transform = NSAffineTransform()
+    transform.translateX(
+      by: origin.x + overlay.frame.minX - panel.frame.minX,
+      yBy: origin.y + overlay.frame.minY - panel.frame.minY)
+    transform.concat()
+    arrow.drawArrow(offset: PermissionArrow.height(at: 0.39, reduceMotion: false))
     NSGraphicsContext.restoreGraphicsState()
     let name = filename ?? (pane == .screen ? "permission-screen" : "permission-accessibility")
     try! rep.representation(using: .png, properties: [:])!.write(
@@ -107,7 +110,7 @@
       ScreenAccessProbe.readFreshDecision() != nil,
       "A silent launch of this same test bundle returns an explicit permission status")
     let visible = NSScreen.main!.visibleFrame
-    let frame = CGRect(x: visible.midX - 350, y: visible.minY + 150, width: 700, height: 500)
+    let frame = CGRect(x: visible.midX - 350, y: visible.minY + 190, width: 700, height: 500)
     let standard = CGRect(x: visible.midX - 350, y: visible.maxY - 686, width: 700, height: 686)
     let fallback = PermissionGuide(
       allowed: { _ in false }, launch: { _ in true },
@@ -263,8 +266,9 @@
     guard let panel = guide.panel, let arrow = guide.overlay?.contentView as? PermissionArrow
     else { checkUI(false, "Missing drag guide"); return }
     checkUI(abs(panel.frame.maxX - (frame.maxX - 12)) < 1)
-    checkUI(frame.contains(panel.frame) && frame.contains(guide.overlay!.frame))
-    checkUI(abs(panel.frame.minY - frame.minY - 12) < 1)
+    checkUI(visible.contains(panel.frame) && !arrow.pointsRight)
+    checkUI(panel.frame.maxY + PermissionArrow.peakAboveCard + 8 <= frame.minY)
+    documentPermission(panel, arrow: arrow, pane: .accessibility, filename: "permission-below")
     if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
       checkUI(arrow.offset == 12)
     } else {

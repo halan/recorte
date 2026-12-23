@@ -11,6 +11,7 @@ final class PermissionArrow: NSView {
   nonisolated static var peakAboveCard: CGFloat {
     baseInset + tipHeight + height(at: 0.39, reduceMotion: false) - cardOverlap
   }
+  var pointsRight = false
   private(set) var offset: CGFloat = 0
   private var animation: Task<Void, Never>?
 
@@ -51,7 +52,19 @@ final class PermissionArrow: NSView {
   }
 
   override func draw(_ dirtyRect: NSRect) {
-    Self.draw(at: CGPoint(x: bounds.midX, y: Self.baseInset + offset))
+    drawArrow(offset: offset)
+  }
+
+  func drawArrow(offset: CGFloat) {
+    NSGraphicsContext.saveGraphicsState()
+    defer { NSGraphicsContext.restoreGraphicsState() }
+    if pointsRight {
+      let transform = NSAffineTransform()
+      transform.translateX(by: 0, yBy: bounds.height)
+      transform.rotate(byDegrees: -90)
+      transform.concat()
+    }
+    Self.draw(at: CGPoint(x: Self.size.width / 2, y: Self.baseInset + offset))
   }
 
   static func draw(at base: CGPoint) {

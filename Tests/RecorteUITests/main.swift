@@ -89,7 +89,10 @@
           checkUI(false, "The arrow must not intercept the drag")
           return
         }
-        checkUI(layer.frame.maxY > panel.frame.maxY && layer.parent === panel)
+        checkUI(
+          layer.parent === panel
+            && (arrow.pointsRight ? layer.frame.maxX > panel.frame.maxX : layer.frame.maxY > panel.frame.maxY)
+        )
         documentPermission(panel, arrow: arrow, pane: pane)
         let root = panel.contentView!
         @MainActor func handle(in view: NSView) -> NSView? {
@@ -106,7 +109,13 @@
         let icon = source.convert(NSPoint(x: 36, y: source.bounds.midY), to: root.superview)
         checkUI(root.hitTest(icon) === source, "The app icon must receive the drag")
         let center = panel.convertToScreen(source.convert(source.bounds, to: nil)).minX + 24
-        checkUI(abs(center - layer.frame.midX) < 1, "Arrow aligned over draggable icon")
+        if pane == .accessibility {
+          checkUI(arrow.pointsRight && layer.frame.maxX < visible.minX + 300)
+          checkUI(
+            abs(layer.frame.midY - panel.convertToScreen(source.convert(source.bounds, to: nil)).midY) < 1)
+        } else {
+          checkUI(abs(center - layer.frame.midX) < 1, "Arrow aligned over draggable icon")
+        }
         if pane == .screen { panel.cancelOperation(nil) } else { checkUI(controller.ensureScreenAccess()) }
         checkUI(!panel.isVisible && guide.panel == nil && !layer.isVisible && guide.overlay == nil)
       }
