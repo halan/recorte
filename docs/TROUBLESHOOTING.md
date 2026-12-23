@@ -34,7 +34,7 @@ Open the viewfinder menu and select **Preferences…**. Check the version and co
 ## Scrolling capture
 
 - **Scroll back slightly to align the image.** Auto tries two small corrections after a jump. If the warning remains, scroll back slowly until the pixel count increases. Choose **Slow** before restarting **Auto**.
-- **Fixed footer.** Start above the toolbar so the page receives scroll events. Recorte can exclude a stationary bottom bar even if a small control changes. If it expands or covers text permanently, collapse it before starting.
+- **Fixed footer.** Start above the toolbar so the page receives scroll events. Recorte keeps a stationary bottom bar once, even if a small control changes. Trim it in **Review on finish** if needed. If it expands or covers text permanently, collapse it before starting.
 - **No new rows.** Scroll back to recognizable content and continue in smaller overlapping steps. Hold the window, zoom and viewport width steady. Keep floating controls out of the selection.
 - **Could not prepare scrolling capture.** Wait for the display to be available and select the area again. Recorte stops if it cannot identify the selected display or exclude its controls.
 - **Click to scroll.** Click inside the highlighted scrollable panel. If the permission guide opens, grant access and repeat the selection. Dragging starts a manual capture.

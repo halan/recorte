@@ -46,6 +46,25 @@
         ])
     }
 
+    static func withMenu(_ image: CGImage) -> CGImage {
+      let h = image.height
+      return raster(image.width, h) { context in
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: h))
+        context.saveGState()
+        context.setShadow(
+          offset: CGSize(width: 0, height: -2), blur: 8,
+          color: NSColor.black.withAlphaComponent(0.32).cgColor)
+        NSColor.white.setFill()
+        NSBezierPath(
+          roundedRect: CGRect(x: 404, y: h - 84, width: 148, height: 80),
+          xRadius: 9, yRadius: 9
+        ).fill()
+        context.restoreGState()
+        label("Newest first", at: 422, h - 36, size: 14, color: blue, bold: true)
+        label("Oldest first", at: 422, h - 68, size: 14)
+      }
+    }
+
     private static func message(earlier: Bool) -> CGImage {
       let h = 1420
       let raw = raster(width, h) { _ in

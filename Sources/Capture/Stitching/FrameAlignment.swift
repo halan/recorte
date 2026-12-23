@@ -122,6 +122,32 @@ private struct RowProfile {
     return nil
   }
 
+  /// A floating menu has stationary edges on rows where the page beside it moves.
+  /// Require a recurring edge at the same horizontal location across several rows.
+  func hasPartialOverlay(against next: RowProfile, rows: Range<Int>, shift: Int) -> Bool {
+    var hits = [Int](repeating: 0, count: Self.width)
+    for row in rows where distance(row, to: next, row) > 48 {
+      let start = row * Self.width
+      let moved = (row + shift) * Self.width
+      for x in 2..<(Self.width - 2) {
+        let i = start + x
+        guard abs(Int(values[i]) - Int(values[i - 1])) >= 18,
+          abs(Int(values[i]) - Int(next.values[i])) <= 2,
+          abs(Int(values[i - 1]) - Int(next.values[i - 1])) <= 2
+        else { continue }
+        // A vertical rule running down the page agrees at the displaced row too.
+        if shift != 0, abs(Int(values[i]) - Int(values[moved + x])) < 12,
+          abs(Int(values[i - 1]) - Int(values[moved + x - 1])) < 12
+        {
+          continue
+        }
+        hits[x] += 1
+        if hits[x] >= 6 { return true }
+      }
+    }
+    return false
+  }
+
   /// Normalize by ink, so whitespace cannot overwhelm a small but important mismatch.
   func score(against next: RowProfile, shift: Int, rows: Range<Int>, step: Int) -> Double? {
     var count = 0
@@ -163,15 +189,38 @@ package func alignFrames(_ first: CGImage, _ second: CGImage) -> FrameAlignment?
   guard prefix + suffix + minimum <= h else { return nil }
 
   var matches: [(shift: Int, score: Double)] = []
-  for shift in 0...(h - minimum - prefix - suffix) {
-    let rows = prefix..<(h - shift - suffix)
-    let step = max(1, rows.count / 72)
-    guard let coarse = a.score(against: b, shift: shift, rows: rows, step: step), coarse < 0.12
-    else { continue }
-    let accurate = step == 1 ? coarse : a.score(against: b, shift: shift, rows: rows, step: 1)
-    if let accurate, accurate < 0.09 {
-      matches.append((shift, accurate))
+  func search(from start: Int, excludingLast suffix: Int) {
+    guard start + suffix + minimum <= h else { return }
+    for shift in 0...(h - minimum - start - suffix) {
+      let rows = start..<(h - shift - suffix)
+      let step = max(1, rows.count / 72)
+      guard let coarse = a.score(against: b, shift: shift, rows: rows, step: step), coarse < 0.12
+      else { continue }
+      let accurate = step == 1 ? coarse : a.score(against: b, shift: shift, rows: rows, step: 1)
+      if let accurate, accurate < 0.09 {
+        matches.append((shift, accurate))
+      }
     }
+  }
+  // The same test works at either edge by reversing which frame supplies
+  // the displaced row. The bands bound the seam, not the exported image.
+  func overlays(shift: Int) -> (top: Int, bottom: Int) {
+    let band = min(h / 3, h - shift)
+    let top = a.hasPartialOverlay(against: b, rows: 0..<band, shift: shift)
+    let bottom = b.hasPartialOverlay(against: a, rows: (h - band)..<h, shift: -shift)
+    return (top ? band : 0, bottom ? band : 0)
+  }
+  search(from: prefix, excludingLast: suffix)
+  let fallback = matches.isEmpty
+  if fallback {
+    let mask = overlays(shift: 0)
+    let start = max(prefix, mask.top)
+    let end = max(suffix, mask.bottom)
+    guard start > prefix || end > suffix else { return nil }
+    search(from: start, excludingLast: end)
+    guard let candidate = matches.min(by: { $0.score < $1.score }), candidate.shift > 0,
+      h - candidate.shift - start - end >= max(32, h / 6), candidate.score < 0.04
+    else { return nil }
   }
   guard let best = matches.min(by: { $0.score < $1.score }) else { return nil }
   let shift = best.shift
@@ -186,8 +235,13 @@ package func alignFrames(_ first: CGImage, _ second: CGImage) -> FrameAlignment?
   func conflict(_ y: Int) -> Bool { a.distance(y + shift, to: b, y) > 24 }
   // Blank rows often coincide at identical screen positions. Keep them unless the
   // overlap proves that a stationary overlay has replaced the underlying pixels.
-  let top = (0..<prefix).last(where: conflict).map { $0 + 1 } ?? 0
+  let mask = overlays(shift: shift)
+  if fallback && mask.top == 0 && mask.bottom == 0 { return nil }
+  let top = max(mask.top, (0..<prefix).last(where: conflict).map { $0 + 1 } ?? 0)
   let bottom = ((overlap - suffix)..<overlap).first(where: conflict).map { overlap - $0 } ?? 0
+  if mask.bottom > bottom {
+    return FrameAlignment(overlap: overlap, fixedTop: top, fixedBottom: mask.bottom)
+  }
   if bottom > 0, let shadow = a.footerShadow(against: b, shift: shift, boundary: h - bottom) {
     return FrameAlignment(
       overlap: overlap, fixedTop: top, fixedBottom: h - shadow.upperBound, shadow: shadow.count)

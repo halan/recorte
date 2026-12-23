@@ -21,12 +21,20 @@ extension PermissionPane {
     }
   }
 
+  // Before trust is granted we cannot inspect the Accessibility list.
+  // Reserve the bottom gap for the whole flight or use the Settings sidebar.
+  func besideList(settings: CGRect, visible: CGRect) -> Bool {
+    self == .accessibility && settings.minY - visible.minY < 180
+  }
+
   // Prefer the measured bottom. Without Accessibility, reserve the lower
   // part of a compact pane for the guide and stop before the audio-only
   // section on tall panes. The standard fixture ends at 447 pt (eight rows).
   func position(size: CGSize, settings: CGRect, visible: CGRect, listDepth: CGFloat? = nil) -> CGRect {
-    let x = settings.maxX - size.width - 12
-    let bottom = settings.minY + 12
+    let beside = besideList(settings: settings, visible: visible)
+    let x = beside ? settings.minX + 150 - size.width : settings.maxX - size.width - 12
+    let bottom =
+      beside ? settings.minY + 52 : settings.minY - size.height - PermissionArrow.peakAboveCard - 12
     let estimatedDepth = min(447, max(0, settings.height * 0.8 - 100).rounded())
     let topInset = (listDepth ?? estimatedDepth) + PermissionArrow.peakAboveCard + 17
     let y =
@@ -66,6 +74,7 @@ final class PermissionGuide {
     return PermissionPane.firstListDepth(ancestors, in: bounds.size)
   }
 
+  private var beside = false
   private var watcher: Task<Void, Never>?
   private(set) var panel: NSPanel?
   private(set) var overlay: NSPanel?
@@ -241,7 +250,7 @@ final class PermissionGuide {
             guard !Task.isCancelled, self.report === report else { return }
             if self.dragSource?.isDragging == true { continue }
             measurements = depth == nil ? max(0, measurements - 1) : 0
-            if previous == nil {
+            if previous == nil || self.beside != pane.besideList(settings: frame, visible: visible) {
               self.present(pane, settings: frame, visible: visible, from: source, listDepth: depth)
             } else if moved || depth != nil {
               self.position(pane, settings: frame, visible: visible, listDepth: depth)
@@ -340,13 +349,14 @@ final class PermissionGuide {
         summary.makeKeyAndOrderFront(nil)
       }
     }
+    beside = pane.besideList(settings: settings, visible: visible)
     let source = AppDragHandle.Source()
     dragSource = source
     let steps = ScreenListRecovery(pane == .screen ? screenHint() : .normal)
     recovery = steps
     let card = NSHostingView(
       rootView: PermissionCard(
-        pane: pane, source: source,
+        pane: pane, source: source, beside: beside,
         steps: steps,
         close: window.dismissGuide))
     window.contentView = card
@@ -378,12 +388,19 @@ final class PermissionGuide {
 
   private func attachArrow(to window: NSPanel, source: NSView) {
     let row = window.convertToScreen(source.convert(source.bounds, to: nil))
-    let frame = CGRect(
-      origin: CGPoint(
-        x: row.minX + 24 - PermissionArrow.size.width / 2,
-        y: window.frame.maxY - PermissionArrow.cardOverlap),
-      size: PermissionArrow.size)
+    let frame =
+      beside
+      ? CGRect(
+        x: window.frame.maxX - PermissionArrow.cardOverlap, y: row.midY - PermissionArrow.size.width / 2,
+        width: PermissionArrow.size.height, height: PermissionArrow.size.width
+      )
+      : CGRect(
+        origin: CGPoint(
+          x: row.minX + 24 - PermissionArrow.size.width / 2,
+          y: window.frame.maxY - PermissionArrow.cardOverlap),
+        size: PermissionArrow.size)
     let arrow = PermissionArrow(frame: CGRect(origin: .zero, size: frame.size))
+    arrow.pointsRight = beside
     let layer = NSPanel(
       contentRect: frame, styleMask: [.borderless, .nonactivatingPanel],
       backing: .buffered, defer: false)
@@ -426,79 +443,109 @@ private struct PermissionCard: View {
   static let width: CGFloat = 532
   let pane: PermissionPane
   let source: AppDragHandle.Source
+  let beside: Bool
   let steps: ScreenListRecovery
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let close: () -> Void
   @State private var copied = false
 
+  private var back: some View {
+    Button(action: close) {
+      Image(systemName: "chevron.left").font(.system(size: 12, weight: .semibold))
+        .frame(width: 28, height: 28).background(.secondary.opacity(0.12), in: Circle())
+    }
+    .buttonStyle(.plain).accessibilityLabel(L("Recorte permissions")).keyboardShortcut(.cancelAction)
+    .padding(.bottom, beside ? 0 : 8)
+  }
+
+  private var copyButton: some View {
+    Button(copied ? L("Copied") : L("Copy app path")) {
+      NSPasteboard.general.clearContents()
+      copied = NSPasteboard.general.setString(AppDragHandle.applicationURL.path, forType: .string)
+    }
+    .help(L("Already listed? Turn on Recorte. Otherwise, use + and press ⇧⌘G to paste the app path."))
+    .accessibilityHint(
+      L("Already listed? Turn on Recorte. Otherwise, use + and press ⇧⌘G to paste the app path.")
+    )
+  }
+
   var body: some View {
-    HStack(alignment: .bottom, spacing: 14) {
-      Button(action: close) {
-        Image(systemName: "chevron.left").font(.system(size: 12, weight: .semibold))
-          .frame(width: 28, height: 28).background(.secondary.opacity(0.12), in: Circle())
-      }
-      .buttonStyle(.plain).accessibilityLabel(L("Recorte permissions")).keyboardShortcut(.cancelAction)
-      .padding(.bottom, 8)
-      VStack(alignment: .leading, spacing: 10) {
-        if steps.hint != .normal {
-          HStack(spacing: 8) {
-            Text(steps.adding ? "2/2" : "1/2").font(.headline.monospacedDigit())
-              .foregroundStyle(Color.accentColor)
-            ZStack(alignment: .leading) {
-              Text(
-                steps.hint == .changed
-                  ? L(
-                    "The app signature changed. If Recorte is on but still blocked after reopening, select it and click − first."
-                  )
-                  : L("Already on but still blocked after reopening? Select Recorte and click − first.")
-              )
-              .opacity(steps.adding ? 0 : 1).accessibilityHidden(steps.adding)
-              Text(L("Drag Recorte to the first list above to allow screen recording."))
-                .opacity(steps.adding ? 1 : 0).accessibilityHidden(!steps.adding)
-            }
+    Group {
+      if beside {
+        VStack(alignment: .leading, spacing: 10) {
+          back
+          Text(L("Drag Recorte to the Accessibility list."))
             .font(.system(size: 13, weight: .medium)).fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-            Button(steps.adding ? L("Back") : L("Next")) { steps.toggleStep() }
-              .keyboardShortcut(.return, modifiers: [])
-          }
-          .padding(.leading, 48)
-          .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: steps.adding)
-        } else {
-          Text(
-            pane == .screen
-              ? L("Drag Recorte to the first list above to allow screen recording.")
-              : L("Drag Recorte to the list above to allow accessibility access.")
-          )
-          .font(.system(size: 13, weight: .medium)).padding(.leading, 48)
-          .fixedSize(horizontal: false, vertical: true)
-        }
-        HStack(spacing: 8) {
-          HStack(spacing: 8) {
+          HStack(spacing: 5) {
             Image(nsImage: NSWorkspace.shared.icon(forFile: AppDragHandle.applicationURL.path))
-              .resizable().frame(width: 32, height: 32)
-            Text("Recorte").font(.system(size: 14, weight: .medium))
-            Spacer()
+              .resizable().frame(width: 28, height: 28)
+            Text("Recorte").font(.system(size: 13, weight: .medium))
+            Spacer(minLength: 0)
           }
-          .padding(.leading, 8).frame(height: 44)
+          .padding(.leading, 6).frame(height: 44)
+          .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 9))
           .overlay(AppDragHandle(source: source))
           .accessibilityElement(children: .ignore).accessibilityLabel("Recorte")
-          Button(copied ? L("Copied") : L("Copy app path")) {
-            NSPasteboard.general.clearContents()
-            copied = NSPasteboard.general.setString(AppDragHandle.applicationURL.path, forType: .string)
+          copyButton.controlSize(.small)
+        }.padding(12).frame(width: 160)
+      } else {
+        HStack(alignment: .bottom, spacing: 14) {
+          back
+          VStack(alignment: .leading, spacing: 10) {
+            if steps.hint != .normal {
+              HStack(spacing: 8) {
+                Text(steps.adding ? "2/2" : "1/2").font(.headline.monospacedDigit())
+                  .foregroundStyle(Color.accentColor)
+                ZStack(alignment: .leading) {
+                  Text(
+                    steps.hint == .changed
+                      ? L(
+                        "The app signature changed. If Recorte is on but still blocked after reopening, select it and click − first."
+                      )
+                      : L("Already on but still blocked after reopening? Select Recorte and click − first.")
+                  )
+                  .opacity(steps.adding ? 0 : 1).accessibilityHidden(steps.adding)
+                  Text(L("Drag Recorte to the first list above to allow screen recording."))
+                    .opacity(steps.adding ? 1 : 0).accessibilityHidden(!steps.adding)
+                }
+                .font(.system(size: 13, weight: .medium)).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Button(steps.adding ? L("Back") : L("Next")) { steps.toggleStep() }
+                  .keyboardShortcut(.return, modifiers: [])
+              }
+              .padding(.leading, 48)
+              .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: steps.adding)
+            } else {
+              Text(
+                pane == .screen
+                  ? L("Drag Recorte to the first list above to allow screen recording.")
+                  : L("Drag Recorte to the list above to allow accessibility access.")
+              )
+              .font(.system(size: 13, weight: .medium)).padding(.leading, 48)
+              .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 8) {
+              HStack(spacing: 8) {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: AppDragHandle.applicationURL.path))
+                  .resizable().frame(width: 32, height: 32)
+                Text("Recorte").font(.system(size: 14, weight: .medium))
+                Spacer()
+              }
+              .padding(.leading, 8).frame(height: 44)
+              .overlay(AppDragHandle(source: source))
+              .accessibilityElement(children: .ignore).accessibilityLabel("Recorte")
+              copyButton
+                .padding(.trailing, 10)
+            }
+            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 9))
+            .overlay(
+              RoundedRectangle(cornerRadius: 9).strokeBorder(.secondary.opacity(0.2))
+                .allowsHitTesting(false))
           }
-          .help(L("Already listed? Turn on Recorte. Otherwise, use + and press ⇧⌘G to paste the app path."))
-          .accessibilityHint(
-            L("Already listed? Turn on Recorte. Otherwise, use + and press ⇧⌘G to paste the app path.")
-          )
-          .padding(.trailing, 10)
         }
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 9))
-        .overlay(
-          RoundedRectangle(cornerRadius: 9).strokeBorder(.secondary.opacity(0.2))
-            .allowsHitTesting(false))
+        .padding(.horizontal, 18).padding(.vertical, 18).frame(width: Self.width)
       }
     }
-    .padding(.horizontal, 18).padding(.vertical, 18).frame(width: Self.width)
     .background(Color(nsColor: .windowBackgroundColor), in: RoundedRectangle(cornerRadius: 18))
     .overlay(
       RoundedRectangle(cornerRadius: 18).strokeBorder(.secondary.opacity(0.24))
