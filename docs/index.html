@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Recorte — Screenshots and screen recording for Mac</title>
+  <meta name="description" content="Capture scrolling pages, annotate screenshots and record walkthroughs locally on your Mac. Free and open source.">
+  <meta property="og:image" content="https://halan.github.io/recorte/media/site-preview.png">
+  <meta name="theme-color" content="#d5ebff">
+  <meta property="og:title" content="Recorte — Screenshots and screen recording for Mac">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://halan.github.io/recorte/">
+  <link rel="icon" href="recorte.png">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+  <symbol id="git" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.35-1.29-1.7-1.29-1.7-1.06-.72.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.04 1.77 2.72 1.26 3.38.96.1-.75.4-1.26.74-1.55-2.58-.3-5.29-1.29-5.29-5.74 0-1.27.45-2.3 1.2-3.12-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.2 1.2a11.12 11.12 0 0 1 5.82 0c2.22-1.51 3.2-1.2 3.2-1.2.64 1.6.24 2.78.12 3.08a4.5 4.5 0 0 1 1.2 3.12c0 4.47-2.73 5.44-5.32 5.73.42.36.79 1.07.79 2.16v3.18c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+</svg>
+<main>
+  <div class="sky">
+    <canvas aria-hidden="true"></canvas>
+    <header>
+      <a class="brand" href="./"><img src="recorte.png" alt="" width="46" height="46">Recorte</a>
+      <nav>
+        <a href="#tools" data-pt="Recursos">Features</a>
+        <a href="https://github.com/halan/recorte/blob/main/docs/README.md" data-pt="Guia">User guide</a>
+        <button id="lang" type="button"><svg><use href="#globe"/></svg><span>PT</span></button>
+      </nav>
+    </header>
+    <div class="hero">
+      <h1><span data-pt="Mostre o que">Show what you</span> <em><span data-pt="importa.">mean.</span><i></i><i></i><i></i><i></i><svg viewBox="0 0 34 39" aria-hidden="true"><path d="M3 3 30 21 18 23 12 35Z" fill="#10213a" stroke="white" stroke-width="2.6"/></svg></em></h1>
+      <p data-pt="Capture páginas inteiras, anote imagens e grave tutoriais. Tudo no seu Mac, com código aberto.">Capture scrolling pages, annotate screenshots, and record walkthroughs. Free, open source, and local to your Mac.</p>
+      <div class="actions">
+        <a class="button primary" href="#start"><span data-pt="Começar">Get started</span><svg><use href="#arrow"/></svg></a>
+        <a class="button" href="https://github.com/halan/recorte"><svg><use href="#git"/></svg><span data-pt="Ver no GitHub">View on GitHub</span></a>
+      </div>
+      <small data-pt="macOS 14+  ·  Swift 6  ·  Experimental">macOS 14+  ·  Swift 6  ·  Experimental</small>
+    </div>
+    <section id="tools" aria-label="Recorte">
+      <div class="stage"><a href="screenshots/image-editor.png" target="_blank" rel="noopener"><img id="shot" src="screenshots/image-editor.png" width="1200" height="782" fetchpriority="high" alt="Screenshot editor with a red arrow pointing to a build count"></a></div>
+      <div class="choices">
+        <button type="button" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></svg><span data-pt="Anotar">Annotate</span></button>
+        <button type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 15 15 3l6 6L9 21zM7 11l3 3m0-6 2 2m1-5 3 3"/></svg><span data-pt="Medir">Measure</span></button>
+        <button type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 5l8-3 8 3v7q-1 6-8 10-7-4-8-10zM9 12l2 2 4-5"/></svg><span data-pt="Proteger">Redact</span></button>
+      </div>
+      <p aria-live="polite" id="caption">Point out a detail with a curved arrow, then copy the edited PNG.</p>
+    </section>
+  </div>
+  <section id="start">
+    <div>
+      <h2 data-pt="Rode no seu Mac.">Run it on your Mac.</h2>
+      <p data-pt="Use o Terminal para compilar a partir do código-fonte. Você precisa do macOS 14 ou posterior e do Xcode ou Command Line Tools com Swift 6.">Build from source in Terminal. You’ll need macOS 14 or later and Xcode or Command Line Tools with Swift 6.</p>
+      <a href="https://github.com/halan/recorte/blob/main/docs/SETUP.md#build-and-run"><span data-pt="Guia de instalação">Read the setup guide</span> ↗</a>
+    </div>
+    <div class="terminal">
+      <div>Terminal<button id="copy" type="button" aria-live="polite" data-pt="Copiar">Copy</button></div>
+      <pre><code>git clone https://github.com/halan/recorte.git
+cd recorte
+./dev run</code></pre>
+    </div>
+  </section>
+  <footer><strong>Recorte</strong><a href="https://github.com/halan/recorte/blob/main/LICENSING.md">MPL-2.0</a><a href="https://github.com/halan/recorte/blob/main/docs/PRIVACY.md" data-pt="Privacidade">Privacy</a><a href="https://github.com/halan/recorte/issues" data-pt="Relatar problema">Report an issue</a></footer>
+</main>
+</body>
+</html>

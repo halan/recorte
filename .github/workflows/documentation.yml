@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install the shell used by the QA fixtures
+        run: sudo apt-get update && sudo apt-get install -y zsh
       - run: node --test Tests/DocumentationTests/*.test.mjs
       - if: github.event_name == 'pull_request'
         run: node scripts/check-docs.mjs --pr
