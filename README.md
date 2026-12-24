@@ -4,7 +4,7 @@ Recorte is a macOS menu bar app for taking screenshots and recording walkthrough
 
 **0.40.13 · Experimental · macOS 14+ · Swift 6**
 
-[User guide](docs/README.md) · [Install](docs/SETUP.md#install-with-a-local-package) · [Build and run](#build-and-run) · [Shortcuts](docs/SHORTCUTS.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
+[Website](https://halan.github.io/recorte/) · [User guide](docs/README.md) · [Install](docs/SETUP.md#install-with-a-local-package) · [Build and run](#build-and-run) · [Shortcuts](docs/SHORTCUTS.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
 
 [![Recorte’s screenshot editor with a curved red arrow pointing to the build count on a dashboard](docs/screenshots/image-editor.png)](docs/EDITOR.md)
 

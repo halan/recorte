@@ -1,6 +1,6 @@
 # Recorte user guide
 
-[Project home](../README.md) · [First capture](../README.md#your-first-capture) · [Keyboard reference](SHORTCUTS.md) · [Help](TROUBLESHOOTING.md)
+[Website](https://halan.github.io/recorte/) · [Project home](../README.md) · [First capture](../README.md#your-first-capture) · [Keyboard reference](SHORTCUTS.md) · [Help](TROUBLESHOOTING.md)
 
 Start with [setup](SETUP.md) if the viewfinder is missing from your menu bar. The screenshots use English controls and sample content. Choose a topic below, or follow one of the workflows at the end of the page.
 
